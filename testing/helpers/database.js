@@ -46,6 +46,7 @@ async function createDatabase() {
   await pg.exec((await fs.readFile(path.join(__dirname,'../../database/migrations/20261122002000_customer_outstanding_balance.sql'),'utf8')).split('-- migrate:down')[0]);
   await pg.exec(await fs.readFile(path.join(__dirname,'../../database/migrations/20261123002100_reuse_disapproved_registration_email.sql'),'utf8'));
   await pg.exec(await fs.readFile(path.join(__dirname,'../../database/migrations/20261123002200_registration_decision_history.sql'),'utf8'));
+  await pg.exec(await fs.readFile(path.join(__dirname,'../../database/migrations/20261123002300_built_in_roles.sql'),'utf8'));
   await pg.exec((await fs.readFile(path.join(__dirname,'../../database/migrations/20261201002100_customer_account_identity.sql'),'utf8')).split('-- migrate:down')[0]);
   await pg.exec((await fs.readFile(path.join(__dirname,'../../database/migrations/20261201002200_customer_registration_permissions.sql'),'utf8')).split('-- migrate:down')[0]);
   await pg.exec((await fs.readFile(path.join(__dirname,'../../database/migrations/20261201002300_customer_account_linking.sql'),'utf8')).split('-- migrate:down')[0]);
