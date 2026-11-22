@@ -88,7 +88,7 @@ async function loginUser(req, res) {
           ? "Your customer account is awaiting Superadmin approval. After approval, HOPE staff will link your customer record before customer information is available."
           : "Your account is awaiting approval."
         : user.status === "disapproved"
-          ? "Your registration was disapproved. Contact a Superadmin."
+          ? "Your registration was disapproved. You can create a new account with this email."
           : "Your account is blocked.",
       "identifier",
     );
