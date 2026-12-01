@@ -1009,6 +1009,7 @@ dialog::backdrop {
   height: 52px;
   padding: 0 14px;
   color: var(--ink);
+  font: inherit;
   border: 1px solid var(--line);
   border-radius: 13px;
   outline: 0;

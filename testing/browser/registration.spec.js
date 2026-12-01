@@ -3,6 +3,12 @@ for (const mobile of [false,true]) test(`Email registration verification ${mobil
  await request.post('/_test/reset');
  if(mobile) await page.setViewportSize({width:390,height:844});
  await page.goto('/UI-UX/index.html');await page.locator('#create-account').click();
+ const fonts=await page.evaluate(()=>[
+  getComputedStyle(document.querySelector('#account-type')).fontFamily,
+  getComputedStyle(document.querySelector('#first-name')).fontFamily,
+ ]);
+ expect(fonts[0]).toBe(fonts[1]);
+ await page.locator('#account-type').selectOption('customer');
  for(const [id,value] of Object.entries({'first-name':'Email','last-name':'Owner','create-email':'verify@example.test','create-username':'verify-owner','create-password':'Strong-password-123','confirm-password':'Strong-password-123'})) await page.locator('#'+id).fill(value);
  await page.locator('#account-terms').check();await page.locator('#create-form button[type=submit]').click();
  await expect(page.locator('#registration-code')).toBeVisible();

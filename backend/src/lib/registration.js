@@ -4,7 +4,7 @@ const {createMailer}=require('./mailer');
 const digest=(req,id,code)=>crypto.createHmac('sha256',req.app.locals.recoverySecret).update(`${id}:${code}`).digest('hex');
 async function issue(req,res,row) {
  const id=crypto.randomUUID(), code=String(crypto.randomInt(1000000)).padStart(6,'0');
- const staged=check(await req.app.locals.db.rpc('hope_stage_registration',{p_id:id,p_email:row.email,p_name:row.name,p_username:row.username||null,p_password:row.password_hash,p_code:digest(req,id,code)}));
+ const staged=check(await req.app.locals.db.rpc('hope_stage_registration',{p_id:id,p_email:row.email,p_name:row.name,p_username:row.username||null,p_password:row.password_hash,p_code:digest(req,id,code),p_account_type:row.account_type||'employee'}));
  if(!staged) throw new HttpError(429,'Wait 60 seconds before requesting another code.');
  req.session.registrationId=id;
  await new Promise((resolve,reject)=>req.session.save(e=>e?reject(e):resolve()));

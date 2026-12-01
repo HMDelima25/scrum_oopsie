@@ -58,9 +58,14 @@
     return !first;
   }
   document
-    .querySelectorAll("input")
+    .querySelectorAll("input, select")
     .forEach((input) =>
       input.addEventListener("input", () => fieldError(input, "")),
+    );
+  document
+    .querySelectorAll("select")
+    .forEach((input) =>
+      input.addEventListener("change", () => fieldError(input, "")),
     );
   const guides = ["create-password", "recovery-password"].map((id) =>
     HopePasswordGuide.attach($("#" + id)),

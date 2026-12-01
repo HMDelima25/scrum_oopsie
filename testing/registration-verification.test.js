@@ -11,6 +11,7 @@ test('Registration email proof gates approval and consumes codes once',async t=>
  let cookie='';
  async function post(path,body,own=true){const r=await fetch(`http://127.0.0.1:${server.address().port}/api/auth/${path}`,{method:'POST',headers:{'content-type':'application/json',cookie:own?cookie:''},body:JSON.stringify(body)});if(own&&r.headers.get('set-cookie'))cookie=r.headers.get('set-cookie').split(';')[0];return {status:r.status,body:await r.json()};}
  const details={name:'Email Owner',username:'owner',email:'owner@example.test',password:'Strong-password-123',role:'superadmin',status:'approved'};
+ assert.equal((await post('register',{...details,accountType:'admin'})).status,400);
  assert.equal((await post('register',details)).status,202);
  assert.equal((await db.pg.query("SELECT count(*)::int n FROM users")).rows[0].n,0);
  let code=messages.at(-1).text.match(/code is (\d{6})/)[1];
@@ -22,7 +23,7 @@ test('Registration email proof gates approval and consumes codes once',async t=>
  const newCode=messages.at(-1).text.match(/code is (\d{6})/)[1];
  const wrong=newCode==='000000'?'000001':'000000';
  assert.equal((await post('verify-registration-code',{code:wrong})).status,400);
- const verified=await post('verify-registration-code',{code:newCode});assert.equal(verified.status,201);assert.equal(verified.body.data.role,'user');assert.equal(verified.body.data.status,'pending');
+ const verified=await post('verify-registration-code',{code:newCode});assert.equal(verified.status,201);assert.equal(verified.body.data.role,'user');assert.equal(verified.body.data.status,'pending');assert.equal(verified.body.data.account_type,'employee');
  assert.equal((await post('verify-registration-code',{code:newCode})).status,400);
  const consumed=(await db.pg.query('SELECT * FROM registration_challenge')).rows[0];assert.equal(consumed.code_hash,null);assert.equal(consumed.password_hash,null);
  fail=true;assert.equal((await post('register',{...details,username:'second',email:'second@example.test'})).status,503);
@@ -35,5 +36,13 @@ test('Registration email proof gates approval and consumes codes once',async t=>
  for(let i=0;i<5;i++) assert.equal((await db.rpc('hope_confirm_registration',{p_id:draft.id,p_code:'wrong-hash'})).data,null);
  assert.equal((await db.rpc('hope_confirm_registration',{p_id:draft.id,p_code:draft.code_hash})).data,null);
  assert.equal((await db.pg.query("SELECT count(*)::int n FROM users")).rows[0].n,1);
+ assert.equal((await post('register',{...details,username:'customer-owner',email:'customer-owner@example.test',accountType:'customer'})).status,202);
+ const customerCode=messages.at(-1).text.match(/code is (\d{6})/)[1];
+ const customerVerified=await post('verify-registration-code',{code:customerCode});
+ assert.equal(customerVerified.status,201);
+ assert.equal(customerVerified.body.data.account_type,'customer');
+ assert.equal(customerVerified.body.data.role,'user');
+ const customerAccount=(await db.pg.query("SELECT account_type,customer_custno FROM users WHERE email='customer-owner@example.test'")).rows[0];
+ assert.deepEqual(customerAccount,{account_type:'customer',customer_custno:null});
  await db.pg.exec('SET ROLE anon');try{await assert.rejects(db.pg.query('SELECT * FROM registration_challenge'),/permission denied/);}finally{await db.pg.exec('RESET ROLE');}
 });
