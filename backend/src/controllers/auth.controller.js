@@ -24,7 +24,16 @@ async function registerUser(req, res) {
     b.name || [b.firstName, b.lastName].filter(Boolean).join(" "),
     "Name",
   );
-  const row = { name, email: email(b.email), role: "user", status: "pending" };
+  const accountType = b.accountType === undefined ? "employee" : b.accountType;
+  if (!["employee", "customer"].includes(accountType))
+    throw new HttpError(400, "Choose Employee or Customer.", "accountType");
+  const row = {
+    name,
+    email: email(b.email),
+    role: "user",
+    status: "pending",
+    account_type: accountType,
+  };
   if (b.username !== undefined) row.username = username(b.username);
   row.password_hash = await bcrypt.hash(password(b.password), 12);
   await require('../lib/registration').issue(req,res,row);

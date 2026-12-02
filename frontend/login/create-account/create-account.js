@@ -66,7 +66,7 @@ window.initializeHopeRegistration = ({ $, matchPassword, validateInputs, fieldEr
     if (verifying) { await verify(); return; }
     const f = e.currentTarget;
     matchPassword($("#create-password"), $("#confirm-password"));
-    if (!validateInputs([...$("#create-details").querySelectorAll("input")])) return;
+    if (!validateInputs([...$("#create-details").querySelectorAll("input, select")])) return;
     if ($("#create-password").value !== $("#confirm-password").value) {
       fieldError($("#confirm-password"), "The passwords do not match.");
       $("#confirm-password").focus();
@@ -82,6 +82,7 @@ window.initializeHopeRegistration = ({ $, matchPassword, validateInputs, fieldEr
         email: $("#create-email").value,
         username: $("#create-username").value,
         password: $("#create-password").value,
+        accountType: $("#account-type").value,
       });
       $("#create-message").textContent = result.message;
       verifying = true;

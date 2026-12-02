@@ -23,14 +23,33 @@ test("Gmail HTTPS transport refreshes authorization and sends a properly encoded
   assert.ok(!message.includes("synthetic-refresh"));
 });
 test("Gmail provider and authorization failures never expose tokens or claim delivery", async () => {
+  const expected = [
+    { status: 400, code: "invalid_grant", stage: "oauth_refresh" },
+    { status: 403, code: "PERMISSION_DENIED", stage: "gmail_send" },
+  ];
   for (const failure of [0, 1]) {
     let count = 0;
+    const logs = [];
     const send = createMailer(env, async () => {
       const fail = count++ === failure;
-      return new Response(JSON.stringify(fail ? { error: "private-token-detail" } : { access_token: "synthetic-access" }), { status: fail ? 403 : 200 });
+      const body = fail
+        ? failure === 0
+          ? { error: "invalid_grant", error_description: "synthetic-secret-detail" }
+          : { error: { status: "PERMISSION_DENIED", message: "synthetic-secret-detail" } }
+        : { access_token: "synthetic-access" };
+      return new Response(JSON.stringify(body), { status: fail ? expected[failure].status : 200 });
     });
-    await assert.rejects(send({ to: "recipient@example.test", text: "012345" }), error => error.status === 503 && !error.message.includes("private-token-detail"));
+    const originalError = console.error;
+    console.error = (...args) => logs.push(args);
+    try {
+      await assert.rejects(send({ to: "recipient@example.test", text: "012345" }), error => error.status === 503 && !error.message.includes("synthetic-secret-detail"));
+    } finally {
+      console.error = originalError;
+    }
     assert.equal(count, failure + 1);
+    assert.deepEqual(logs, [["Gmail API delivery failed", expected[failure]]]);
+    assert.ok(!JSON.stringify(logs).includes("synthetic-secret-detail"));
+    assert.ok(!JSON.stringify(logs).includes("synthetic-refresh"));
   }
 });
 test("missing Gmail sender authorization fails before any network request", () => {

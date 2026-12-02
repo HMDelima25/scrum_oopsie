@@ -10,6 +10,10 @@ Google login identifies the user; it does not authorize HOPE to send email. Conf
 
 For Gmail SMTP, use `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER=<sender address>`, `SMTP_PASSWORD=<Google app password>`, `MAIL_FROM=<sender address>`, and `MAIL_DELIVERY=smtp`. The sender needs an app password supported by its Google account. Never commit credentials or paste them into chat. Restart the server after configuration. Other SMTP providers can use the same variables.
 
+For Gmail's HTTPS API, set `MAIL_DELIVERY=gmail-api`, `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, and `MAIL_FROM`. The refresh token must belong to that OAuth client and its sender account must have the `gmail.send` scope. After changing credentials, restart the local backend; for a hosted site, update the service's environment variables and restart or redeploy it. The local `.env` does not update a hosted service.
+
+On provider failure, the backend logs `Gmail API delivery failed` with the failing stage and safe HTTP status/error code only. It does not log tokens, provider response text, or message contents. Use that sanitized line to diagnose authorization (`invalid_grant`), sender-permission, or connectivity errors; never share `.env` values.
+
 Recovery refuses to claim delivery when SMTP is missing or fails. `MAIL_DELIVERY=local` does not simulate a sent recovery email. Tests inject a private in-memory transport and use synthetic accounts; no real user password changes are needed.
 
 Apply migration `20261108001600_email_recovery_codes.sql` before restarting the backend.
