@@ -246,6 +246,96 @@
   font-weight: 700;
 }
 
+.portal-profile-form {
+  margin-top: 18px;
+}
+
+.portal-details .portal-detail-editable dd {
+  display: grid;
+  gap: 5px;
+}
+
+.portal-detail-editable input {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 10px;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.portal-detail-editable input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.portal-field-error {
+  min-height: 1em;
+  color: var(--danger);
+  font-size: 0.7rem;
+  font-weight: 500;
+}
+
+.portal-profile-actions {
+  display: flex;
+  margin-top: 16px;
+  gap: 10px;
+}
+
+.portal-save-button,
+.portal-cancel-button {
+  min-height: 42px;
+  padding: 10px 15px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.portal-save-button {
+  color: #fff;
+  background: var(--navy);
+}
+
+.portal-save-button:hover:not(:disabled),
+.portal-save-button:focus-visible:not(:disabled) {
+  background: var(--ocean-dark);
+}
+
+.portal-cancel-button {
+  color: var(--ocean-dark);
+  border-color: var(--line);
+  background: #fff;
+}
+
+.portal-cancel-button:hover:not(:disabled),
+.portal-cancel-button:focus-visible:not(:disabled) {
+  background: var(--cyan);
+}
+
+.portal-save-button:disabled,
+.portal-cancel-button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.portal-save-status {
+  min-height: 1.4em;
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.portal-save-status[data-state="success"] {
+  color: #167252;
+}
+
+.portal-save-status[data-state="error"] {
+  color: var(--danger);
+}
+
 .portal-message {
   min-height: 1.4em;
   color: var(--danger);

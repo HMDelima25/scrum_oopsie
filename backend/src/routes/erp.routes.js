@@ -10,11 +10,12 @@ const ui = require("../config/ui.json");
 const {
   requireUser,
   requireCustomerRecord,
+  requireInternalAccount,
   checkPermission,
 } = require("../middleware/auth.middleware");
 const { wrap, check, HttpError, object } = require("../lib/http");
 const { allowed } = require("../lib/permissions");
-router.use(requireUser, requireCustomerRecord);
+router.use(requireUser, requireCustomerRecord, requireInternalAccount);
 router.get('/products/:key/price-history',checkPermission('products','view'),wrap(async(req,res)=>{
   const result=check(await req.app.locals.db.rpc('hope_product_price_history',{p_actor:req.user.id,p_code:req.params.key}));res.json({status:'success',data:result});
 }));

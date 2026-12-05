@@ -4,10 +4,11 @@ const ui = require("../config/ui.json");
 const {
   requireUser,
   requireCustomerRecord,
+  requireInternalAccount,
 } = require("../middleware/auth.middleware");
 const { allowed } = require("../lib/permissions");
 const { wrap, check, HttpError } = require("../lib/http");
-router.use(requireUser, requireCustomerRecord);
+router.use(requireUser, requireCustomerRecord, requireInternalAccount);
 router.get("/ui-schema", (req, res) =>
   res.json({ status: "success", data: { ...ui, resources } }),
 );
