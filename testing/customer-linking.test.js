@@ -69,7 +69,24 @@ test("Customer linking is protected, validated, unique, and audited", async (t) 
   assert.equal(linked.body.data.customer_custno, "C1001");
   const linkedLogin = await login("customer-one@example.test");
   assert.equal(linkedLogin.response.status, 200);
-  assert.equal((await linkedLogin.response.json()).data.customer_linked, true);
+  const linkedAuthData = (await linkedLogin.response.json()).data;
+  assert.equal(linkedAuthData.account_type, "customer");
+  assert.equal(linkedAuthData.customer_linked, true);
+  assert.equal(linkedAuthData.portal_status, "ready");
+  const meResponse = await fetch(`${base}/api/auth/me`, {
+    headers: { cookie: linkedLogin.cookie },
+  });
+  const meData = (await meResponse.json()).data;
+  assert.equal(meData.account_type, linkedAuthData.account_type);
+  assert.equal(meData.customer_linked, linkedAuthData.customer_linked);
+  assert.equal(meData.portal_status, linkedAuthData.portal_status);
+  for (const page of ["/customer/index.html", "/customer/account.html"]) {
+    const response = await fetch(`${base}${page}`, {
+      headers: { cookie: linkedLogin.cookie },
+      redirect: "manual",
+    });
+    assert.equal(response.status, 200);
+  }
   const audit = (
     await db.pg.query(
       `SELECT action,old_values->>'customer_custno' AS old_custno,
@@ -93,7 +110,31 @@ test("Customer linking is protected, validated, unique, and audited", async (t) 
   assert.equal((await link(admin.cookie, id("customer-pending@example.test"), "C1002")).status, 400);
   assert.equal((await link("", id("customer-two@example.test"), "C1001")).status, 401);
 
+  const unlinkedCustomer = await login("customer-two@example.test");
+  const deniedPortal = await fetch(`${base}/customer/index.html`, {
+    headers: { cookie: unlinkedCustomer.cookie },
+    redirect: "manual",
+  });
+  assert.equal(deniedPortal.status, 302);
+  assert.equal(deniedPortal.headers.get("location"), "/UI-UX/index.html");
+  const anonymousPortal = await fetch(`${base}/customer/index.html`, {
+    redirect: "manual",
+  });
+  assert.equal(anonymousPortal.status, 302);
+  assert.equal(anonymousPortal.headers.get("location"), "/UI-UX/index.html");
+  const anonymousPortalAlias = await fetch(`${base}/frontend/customer/`, {
+    redirect: "manual",
+  });
+  assert.equal(anonymousPortalAlias.status, 302);
+  assert.equal(anonymousPortalAlias.headers.get("location"), "/customer/index.html");
+
   const employee = await login("link-user@example.test");
   assert.equal(employee.response.status, 200);
   assert.equal((await link(employee.cookie, id("customer-two@example.test"), "C1001")).status, 403);
+  const employeePortal = await fetch(`${base}/customer/index.html`, {
+    headers: { cookie: employee.cookie },
+    redirect: "manual",
+  });
+  assert.equal(employeePortal.status, 302);
+  assert.equal(employeePortal.headers.get("location"), "/UI-UX/modules/dashboard/index.html");
 });

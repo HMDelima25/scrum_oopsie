@@ -43,6 +43,21 @@ function requireCustomerRecord(req, res, next) {
     );
   next();
 }
+const requireCustomerPortal = wrap(async (req, res, next) => {
+  if (req.user?.account_type !== "customer")
+    return res.redirect("/UI-UX/modules/dashboard/index.html");
+  if (!req.user.customer_custno) return res.redirect("/UI-UX/index.html");
+  const customer = check(
+    await req.app.locals.db
+      .from("customer")
+      .select("custno")
+      .eq("custno", req.user.customer_custno)
+      .eq("is_deleted", false)
+      .maybeSingle(),
+  );
+  if (!customer) return res.redirect("/UI-UX/index.html");
+  next();
+});
 function checkPermission(module, action = "view") {
   return (req, res, next) =>
     allowed(req.user, `${module}.${action}`)
@@ -54,5 +69,6 @@ module.exports = {
   requireAdmin,
   requireSuperadmin,
   requireCustomerRecord,
+  requireCustomerPortal,
   checkPermission,
 };
