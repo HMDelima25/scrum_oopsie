@@ -5,7 +5,9 @@ const requireUser = wrap(async (req, res, next) => {
   const user = check(
     await req.app.locals.db
       .from("users")
-      .select("id,username,email,name,role,status,rights,auth_version,is_deleted")
+      .select(
+        "id,username,email,name,role,status,rights,account_type,customer_custno,auth_version,is_deleted",
+      )
       .eq("id", req.session.userId)
       .maybeSingle(),
   );
@@ -31,6 +33,16 @@ function requireSuperadmin(req, res, next) {
     return next(new HttpError(403, "Superadmin access required."));
   next();
 }
+function requireCustomerRecord(req, res, next) {
+  if (req.user?.account_type === "customer" && !req.user.customer_custno)
+    return next(
+      new HttpError(
+        403,
+        "Your customer account is approved and awaiting customer-record linking. Contact a HOPE representative; customer information will remain unavailable until linking is complete.",
+      ),
+    );
+  next();
+}
 function checkPermission(module, action = "view") {
   return (req, res, next) =>
     allowed(req.user, `${module}.${action}`)
@@ -41,5 +53,6 @@ module.exports = {
   requireUser,
   requireAdmin,
   requireSuperadmin,
+  requireCustomerRecord,
   checkPermission,
 };

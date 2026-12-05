@@ -7,9 +7,25 @@ const origin = `http://127.0.0.1:${port}`;
 (async () => {
   let state = await buildFixtures(origin);
   const wrapper = express();
+  wrapper.use(express.json());
   wrapper.get("/_test/registration-code", (req,res)=>res.json({code:state.registrationMessages.at(-1)?.text.match(/code is (\d{6})/)[1]}));
   wrapper.get("/_test/ready", (req, res) => res.json({ isolated: true }));
   wrapper.get("/_test/fixtures", (req, res) => res.json({ ids: state.ids }));
+  wrapper.post("/_test/approve-registration", async (req, res, next) => {
+    try {
+      if (typeof req.body?.email !== "string")
+        return res.status(400).json({ message: "Email is required." });
+      const result = await state.db.pg.query(
+        "UPDATE users SET status='approved' WHERE lower(email)=lower($1) AND account_type='customer' AND status='pending' RETURNING id",
+        [req.body.email],
+      );
+      if (!result.rowCount)
+        return res.status(404).json({ message: "Pending customer not found." });
+      res.json({ approved: true });
+    } catch (error) {
+      next(error);
+    }
+  });
   wrapper.post("/_test/reset", async (req, res, next) => {
     try {
       const previous = state;

@@ -83,7 +83,9 @@ async function loginUser(req, res) {
     throw new HttpError(
       403,
       user.status === "pending"
-        ? "Your account is awaiting approval."
+        ? user.account_type === "customer"
+          ? "Your customer account is awaiting Superadmin approval. After approval, HOPE staff will link your customer record before customer information is available."
+          : "Your account is awaiting approval."
         : user.status === "disapproved"
           ? "Your registration was disapproved. Contact a Superadmin."
           : "Your account is blocked.",
@@ -108,6 +110,9 @@ async function loginUser(req, res) {
       role: user.role,
       status: user.status,
       rights: user.rights,
+      account_type: user.account_type,
+      customer_linked:
+        user.account_type === "customer" && Boolean(user.customer_custno),
     },
   });
 }
@@ -134,10 +139,30 @@ async function resetPassword(req, res) {
   });
 }
 function getMe(req, res) {
-  const { id, username, email, name, role, status, rights } = req.user;
+  const {
+    id,
+    username,
+    email,
+    name,
+    role,
+    status,
+    rights,
+    account_type,
+    customer_custno,
+  } = req.user;
   res.json({
     status: "success",
-    data: { id, username, email, name, role, status, rights },
+    data: {
+      id,
+      username,
+      email,
+      name,
+      role,
+      status,
+      rights,
+      account_type,
+      customer_linked: account_type === "customer" && Boolean(customer_custno),
+    },
   });
 }
 module.exports = {

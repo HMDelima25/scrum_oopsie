@@ -30,6 +30,9 @@ async function verify(req,res) {
  const data=check(await req.app.locals.db.rpc('hope_confirm_registration',{p_id:req.session.registrationId,p_code:digest(req,req.session.registrationId,b.code)}));
  if(!data) throw new HttpError(400,'The code is incorrect, expired or has reached its attempt limit. Request another code.');
  delete req.session.registrationId;
- res.status(201).json({status:'success',message:'Email verified. Your account is awaiting Superadmin approval.',data});
+ const message=data.account_type==='customer'
+  ?'Email verified. Your customer account is awaiting Superadmin approval. After approval, HOPE staff will link your customer record before customer information is available.'
+  :'Email verified. Your account is awaiting Superadmin approval.';
+ res.status(201).json({status:'success',message,data});
 }
 module.exports={issue,resend,verify};
