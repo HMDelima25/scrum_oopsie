@@ -94,7 +94,21 @@
   const successDialog = $("#login-success-dialog");
   function signedIn(user) {
     if (user.account_type === "customer") {
-      location.assign("/customer/index.html");
+      if (user.portal_status === "ready" && user.customer_linked) {
+        location.assign("/customer/index.html");
+        return;
+      }
+      $("#login-success-title").textContent =
+        user.portal_status === "record_inactive"
+          ? "Customer record unavailable"
+          : "Customer record linking in progress";
+      $("#login-success-description").textContent =
+        user.portal_status === "record_inactive"
+          ? "Your customer record is inactive. Please contact a HOPE representative for assistance."
+          : "Your account is approved and awaiting customer-record linking. Portal access will be available after a HOPE representative links your account.";
+      $("#form-message").textContent = "";
+      $("#password").value = "";
+      successDialog.showModal();
       return;
     }
     if (user.role !== "user") {

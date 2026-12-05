@@ -19,6 +19,7 @@
 .portal-header {
   justify-content: space-between;
   gap: 20px;
+  flex-wrap: wrap;
 }
 
 .portal-brand {
@@ -55,6 +56,31 @@
   margin-top: 3px;
   color: var(--muted);
   font-size: 0.72rem;
+}
+
+.portal-nav {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 3vw, 30px);
+}
+
+.portal-nav a {
+  padding: 10px 2px;
+  color: var(--muted);
+  border-bottom: 3px solid transparent;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.portal-nav a:hover,
+.portal-nav a:focus-visible,
+.portal-nav a[aria-current="page"] {
+  color: var(--navy);
+  border-bottom-color: var(--gold);
 }
 
 .portal-signout {
@@ -128,6 +154,98 @@
   line-height: 1.65;
 }
 
+.portal-shortcut {
+  display: grid;
+  margin-top: 14px;
+  padding: 16px;
+  color: var(--ink);
+  border: 1px solid rgba(7, 62, 87, 0.08);
+  border-radius: 17px;
+  background: rgba(255, 255, 255, 0.82);
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  transition: border-color 0.18s, transform 0.18s, background 0.18s;
+}
+
+.portal-shortcut:hover,
+.portal-shortcut:focus-visible {
+  border-color: rgba(8, 125, 164, 0.3);
+  background: #fff;
+  transform: translateY(-1px);
+}
+
+.portal-shortcut-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  color: var(--ocean-dark);
+  border-radius: 12px;
+  background: var(--cyan);
+  font-weight: 800;
+  place-items: center;
+}
+
+.portal-shortcut strong,
+.portal-shortcut small {
+  display: block;
+}
+
+.portal-shortcut strong {
+  font-size: 0.8rem;
+}
+
+.portal-shortcut small {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.portal-shortcut-arrow {
+  color: var(--ocean);
+  font-size: 1.25rem;
+}
+
+.portal-account-card {
+  align-items: flex-start;
+}
+
+.portal-account-content {
+  min-width: 0;
+  flex: 1;
+}
+
+.portal-details {
+  display: grid;
+  margin: 20px 0 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.portal-details div {
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid rgba(7, 62, 87, 0.08);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.74);
+}
+
+.portal-details dt {
+  color: var(--muted);
+  font-size: 0.67rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.portal-details dd {
+  overflow-wrap: anywhere;
+  margin: 6px 0 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
 .portal-message {
   min-height: 1.4em;
   color: var(--danger);
@@ -157,7 +275,23 @@
     margin-top: 70px;
   }
 
+  .portal-header {
+    gap: 14px;
+  }
+
+  .portal-nav {
+    order: 3;
+    width: 100%;
+    justify-content: flex-start;
+    gap: 24px;
+  }
+
   .portal-card {
     gap: 13px;
+  }
+
+  .portal-details {
+    grid-template-columns: 1fr;
+    gap: 10px;
   }
 }

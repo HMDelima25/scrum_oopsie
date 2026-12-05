@@ -26,6 +26,26 @@ const origin = `http://127.0.0.1:${port}`;
       next(error);
     }
   });
+  wrapper.post("/_test/link-registration", async (req, res, next) => {
+    try {
+      if (typeof req.body?.email !== "string")
+        return res.status(400).json({ message: "Email is required." });
+      const custno = "Z" + String(1000 + Math.floor(Math.random() * 9000));
+      await state.db.pg.query(
+        "INSERT INTO customer(custno,custname,payterm) VALUES($1,'Browser Customer','COD')",
+        [custno],
+      );
+      const result = await state.db.pg.query(
+        "UPDATE users SET customer_custno=$2 WHERE lower(email)=lower($1) AND account_type='customer' AND status='approved' AND customer_custno IS NULL RETURNING id",
+        [req.body.email, custno],
+      );
+      if (!result.rowCount)
+        return res.status(404).json({ message: "Approved unlinked customer not found." });
+      res.json({ linked: true });
+    } catch (error) {
+      next(error);
+    }
+  });
   wrapper.post("/_test/reset", async (req, res, next) => {
     try {
       const previous = state;
