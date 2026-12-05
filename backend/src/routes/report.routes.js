@@ -1,5 +1,8 @@
 const router = require("express").Router();
-const { requireUser } = require("../middleware/auth.middleware");
+const {
+  requireUser,
+  requireCustomerRecord,
+} = require("../middleware/auth.middleware");
 const { allowed } = require("../lib/permissions");
 const { wrap, check, HttpError } = require("../lib/http");
 const reports = {
@@ -11,7 +14,7 @@ const reports = {
   "employee-job-history": "empJobHistory",
   "top-sales": "topSales",
 };
-router.use(requireUser);
+router.use(requireUser, requireCustomerRecord);
 router.get(
   "/:report",
   wrap(async (req, res) => {

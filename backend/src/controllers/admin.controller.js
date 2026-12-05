@@ -2,7 +2,7 @@ const { check, HttpError, text, email, object } = require("../lib/http");
 const { normalizeRights } = require("../lib/permissions");
 const { issueToken } = require("../lib/tokens");
 const safe =
-  "id,username,email,name,status,role,rights,permission_role_id,created_at,is_deleted,updated_at";
+  "id,username,email,name,status,role,rights,permission_role_id,account_type,created_at,is_deleted,updated_at";
 async function target(req) {
   const user = check(
     await req.app.locals.db
@@ -77,6 +77,8 @@ async function updateUser(req, res) {
   if (b.role !== undefined) {
     if (req.user.role !== "superadmin")
       throw new HttpError(403, "Only Superadmin designates roles.");
+    if (account.account_type === "customer" && b.role !== "user")
+      throw new HttpError(403, "Customer accounts cannot be assigned employee roles.");
     if (!["user", "admin"].includes(b.role))
       throw new HttpError(400, "Only User/Admin designation is supported.");
     update.role = b.role;
@@ -111,6 +113,7 @@ async function getUserRights(req, res) {
 async function updateUserRights(req, res) {
   const account=await target(req);
   if(account.role==="superadmin")throw new HttpError(400,"Superadmin access is fixed and cannot be customized.");
+  if(account.account_type==="customer")throw new HttpError(403,"Customer accounts cannot be assigned employee permissions.");
   const rights = normalizeRights(object(req.body).rights);
   const data = await mutate(req, "update", { rights,permission_role_id:null }, { id: req.params.id });
   res.json({ status: "success", data: { id: data.id, rights: data.rights } });
@@ -131,6 +134,20 @@ async function inviteUser(req, res) {
         : "Setup invitation sent.",
   });
 }
+async function linkCustomerAccount(req, res) {
+  const body = object(req.body);
+  if (Object.keys(body).some((key) => key !== "custno"))
+    throw new HttpError(400, "Only a customer number can be provided.");
+  const custno = text(body.custno, "Customer number", 5);
+  const data = check(
+    await req.app.locals.db.rpc("hope_link_customer_account", {
+      p_actor: req.user.id,
+      p_user: req.params.id,
+      p_custno: custno,
+    }),
+  );
+  res.json({ status: "success", data });
+}
 module.exports = {
   getUsersList,
   addUser,
@@ -139,4 +156,5 @@ module.exports = {
   getUserRights,
   updateUserRights,
   inviteUser,
+  linkCustomerAccount,
 };

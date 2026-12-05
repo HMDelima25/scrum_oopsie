@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="description" content="Your HOPE, Inc. customer portal" />
+    <title>Customer Portal | HOPE, Inc.</title>
+    <link rel="stylesheet" href="/frontend/admin/ui/dashboard.css" />
+    <link rel="stylesheet" href="/frontend/customer/portal.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#portal-content">Skip to customer portal</a>
+    <main class="portal-shell" id="portal-content" aria-busy="true">
+      <header class="portal-header">
+        <a class="portal-brand" href="/customer/index.html" aria-label="HOPE, Inc. customer portal">
+          <span class="brand-symbol" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span><strong>HOPE, Inc.</strong><small>Customer portal</small></span>
+        </a>
+        <button class="portal-signout" id="portal-signout" type="button">Sign out</button>
+      </header>
+      <section class="portal-welcome" aria-labelledby="portal-title">
+        <p class="eyebrow">Customer workspace</p>
+        <h1 id="portal-title">Welcome<span id="portal-name"></span>.</h1>
+        <p class="portal-subtitle">A dedicated place for your HOPE, Inc. customer account.</p>
+      </section>
+      <section class="portal-card" aria-labelledby="account-title">
+        <div class="portal-card-icon" aria-hidden="true">◎</div>
+        <div>
+          <p class="eyebrow">Account status</p>
+          <h2 id="account-title">Checking your customer account</h2>
+          <p id="portal-status" role="status" aria-live="polite">Please wait while we confirm your account.</p>
+        </div>
+      </section>
+      <p class="portal-message" id="portal-message" role="alert"></p>
+      <footer class="portal-footer">HOPE, Inc. <span aria-hidden="true">·</span> Customer services</footer>
+    </main>
+    <script src="/frontend/shared/api/auth.js"></script>
+    <script src="/frontend/customer/portal.js"></script>
+  </body>
+</html>

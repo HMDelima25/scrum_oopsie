@@ -93,10 +93,17 @@
   }
   const successDialog = $("#login-success-dialog");
   function signedIn(user) {
+    if (user.account_type === "customer") {
+      location.assign("/customer/index.html");
+      return;
+    }
     if (user.role !== "user") {
       location.assign("modules/dashboard/index.html");
       return;
     }
+    $("#login-success-title").textContent = "Signed in successfully";
+    $("#login-success-description").textContent =
+      "Your account is signed in. The User workspace is still being prepared.";
     $("#form-message").textContent = "";
     $("#password").value = "";
     successDialog.showModal();

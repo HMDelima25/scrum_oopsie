@@ -2,12 +2,13 @@ const router = require("express").Router();
 const c = require("../controllers/admin.controller");
 const {
   requireUser,
+  requireCustomerRecord,
   requireAdmin,
   requireSuperadmin,
 } = require("../middleware/auth.middleware");
 const { wrap, check, object, HttpError } = require("../lib/http");
 const { catalogue } = require("../lib/permissions");
-router.use(requireUser, requireAdmin);
+router.use(requireUser, requireCustomerRecord, requireAdmin);
 router.get("/rights-catalogue", (req, res) =>
   res.json({ status: "success", data: catalogue }),
 );
@@ -129,6 +130,7 @@ router.put("/users/:id/rights", wrap(c.updateUserRights));
 router.put("/users/:id", wrap(c.updateUser));
 router.patch("/users/:id/status", wrap(c.toggleUserStatus));
 router.post("/users/:id/invite", wrap(c.inviteUser));
+router.post("/users/:id/customer-link", wrap(c.linkCustomerAccount));
 router.get(
   "/audit-log",
   requireSuperadmin,
