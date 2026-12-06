@@ -1017,6 +1017,14 @@ dialog::backdrop {
   transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
+#account-type:invalid {
+  color: rgba(7, 19, 26, 0.56);
+}
+
+#account-type option {
+  color: var(--ink);
+}
+
 .dialog-input:focus {
   border-color: var(--line);
   box-shadow: none;

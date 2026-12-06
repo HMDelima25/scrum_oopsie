@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="description" content="Your HOPE, Inc. customer account" />
+    <title>My Account | HOPE, Inc.</title>
+    <link rel="stylesheet" href="/frontend/admin/ui/dashboard.css" />
+    <link rel="stylesheet" href="/frontend/customer/portal.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#portal-content">Skip to customer account</a>
+    <main class="portal-shell" id="portal-content" data-portal-page="account" aria-busy="true">
+      <header class="portal-header">
+        <a class="portal-brand" href="/customer/index.html" aria-label="HOPE, Inc. customer portal">
+          <span class="brand-symbol" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span><strong>HOPE, Inc.</strong><small>Customer portal</small></span>
+        </a>
+        <nav class="portal-nav" aria-label="Customer navigation">
+          <a href="/customer/index.html">Home</a>
+          <a href="/customer/account.html" aria-current="page">My account</a>
+        </nav>
+        <button class="portal-signout" id="portal-signout" type="button">Sign out</button>
+      </header>
+      <section class="portal-welcome" aria-labelledby="portal-title">
+        <p class="eyebrow">Customer workspace</p>
+        <h1 id="portal-title">My account</h1>
+        <p class="portal-subtitle">Review the details associated with your HOPE, Inc. account.</p>
+      </section>
+      <section class="portal-card portal-account-card" aria-labelledby="account-title">
+        <div class="portal-card-icon" aria-hidden="true">◎</div>
+        <div class="portal-account-content">
+          <p class="eyebrow">Linked customer record</p>
+          <h2 id="account-title">Your customer profile</h2>
+          <form class="portal-profile-form" id="customer-profile-form" novalidate>
+            <dl class="portal-details">
+              <div><dt>Customer number</dt><dd id="profile-custno"></dd></div>
+              <div><dt>Customer name</dt><dd id="profile-customer-name"></dd></div>
+              <div class="portal-detail-editable">
+                <dt><label for="profile-address">Address</label></dt>
+                <dd>
+                  <input id="profile-address" name="address" type="text" maxlength="50" autocomplete="street-address" aria-describedby="profile-address-error" required disabled />
+                  <span class="portal-field-error" id="profile-address-error"></span>
+                </dd>
+              </div>
+              <div><dt>Payment terms</dt><dd id="profile-payterm"></dd></div>
+            </dl>
+            <div class="portal-profile-actions">
+              <button class="portal-save-button" id="profile-save" type="submit" disabled>Save changes</button>
+              <button class="portal-cancel-button" id="profile-cancel" type="button" disabled>Discard</button>
+            </div>
+            <p class="portal-save-status" id="profile-save-status" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+      </section>
+      <p class="portal-message" id="portal-message" role="alert"></p>
+      <footer class="portal-footer">HOPE, Inc. <span aria-hidden="true">·</span> Customer services</footer>
+    </main>
+    <script src="/frontend/shared/api/auth.js"></script>
+    <script src="/frontend/customer/portal.js"></script>
+  </body>
+</html>

@@ -89,14 +89,36 @@ module.exports = function createApp({
   const path = require("node:path");
   const projectRoot = path.resolve(__dirname, "../..");
   const frontendPages = require("./config/frontend-pages.json");
+  const {
+    requireUser,
+    requireCustomerPortal,
+  } = require("./middleware/auth.middleware");
+  const requireCustomerPortalSession = (req, res, next) =>
+    req.session.userId ? next() : res.redirect("/UI-UX/index.html");
   for (const [url, file] of Object.entries(frontendPages)) {
-    if (file.endsWith("/index.html")) {
+    if (file.startsWith("frontend/customer/")) {
+      app.get("/" + file, (req, res) => res.redirect(url));
+    } else if (file.endsWith("/index.html")) {
       app.get("/" + file, (req, res) => res.redirect(url));
     }
   }
+  app.get(
+    ["/frontend/customer", "/frontend/customer/"],
+    (req, res) => res.redirect("/customer/index.html"),
+  );
   app.use("/frontend", express.static(path.join(projectRoot, "frontend")));
   for (const [url, file] of Object.entries(frontendPages)) {
-    app.get(url, (req, res) => res.sendFile(path.join(projectRoot, file)));
+    if (file.startsWith("frontend/customer/")) {
+      app.get(
+        url,
+        requireCustomerPortalSession,
+        requireUser,
+        requireCustomerPortal,
+        (req, res) => res.sendFile(path.join(projectRoot, file)),
+      );
+    } else {
+      app.get(url, (req, res) => res.sendFile(path.join(projectRoot, file)));
+    }
   }
   app.get(["/set-password", "/reset-password"], (req, res) =>
     res.sendFile(
@@ -105,6 +127,7 @@ module.exports = function createApp({
   );
   app.use("/api/auth", require("./routes/auth.routes"));
   app.use("/api/admin", require("./routes/admin.routes"));
+  app.use("/api/customer", require("./routes/customer.routes"));
   app.use("/api/reports", require("./routes/report.routes"));
   app.use("/api", require("./routes/ui.routes"));
   app.use("/api", require("./routes/erp.routes"));
