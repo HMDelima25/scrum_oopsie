@@ -63,6 +63,8 @@ test('Approved customer waits for linking before reaching customer portal pages'
  expect(hasHorizontalOverflow).toBe(false);
  await page.getByRole('link',{name:'My account'}).click();
  await expect(page).toHaveURL(/\/customer\/account\.html$/);
+ await expect(page.locator('#account-name')).toHaveText('Link Pending');
+ await expect(page.locator('.portal-nav a[aria-current="page"]')).toHaveText('My account');
  await expect(page.locator('#profile-customer-name')).toHaveText('Browser Customer');
  await expect(page.locator('.portal-nav a[aria-current="page"]')).toHaveText('My account');
  await expect(page.locator('#profile-address')).toHaveValue('');
