@@ -65,4 +65,23 @@ test('Approved customer waits for linking before reaching customer portal pages'
  await expect(page).toHaveURL(/\/customer\/account\.html$/);
  await expect(page.locator('#account-name')).toHaveText('Link Pending');
  await expect(page.locator('.portal-nav a[aria-current="page"]')).toHaveText('My account');
+ await expect(page.locator('#profile-customer-name')).toHaveText('Browser Customer');
+ await expect(page.locator('.portal-nav a[aria-current="page"]')).toHaveText('My account');
+ await expect(page.locator('#profile-address')).toHaveValue('');
+ await page.locator('#profile-save').click();
+ await expect(page.locator('#profile-address-error')).toHaveText('Please enter your address.');
+ await page.locator('#profile-address').fill('120 Customer Portal Way');
+ await page.route('**/api/customer/profile',async route=>{
+  if(route.request().method()==='PATCH') return route.fulfill({status:400,contentType:'application/json',body:JSON.stringify({status:'error',message:'Address update is unavailable.'})});
+  return route.continue();
+ });
+ await page.locator('#profile-save').click();
+ await expect(page.locator('#profile-save-status')).toHaveText('Address update is unavailable.');
+ await expect(page.locator('#profile-save-status')).toHaveAttribute('data-state','error');
+ await page.unroute('**/api/customer/profile');
+ await page.locator('#profile-save').click();
+ await expect(page.locator('#profile-save-status')).toHaveText('Your address has been saved.');
+ await expect(page.locator('#profile-save-status')).toHaveAttribute('data-state','success');
+ await page.reload();
+ await expect(page.locator('#profile-address')).toHaveValue('120 Customer Portal Way');
 });

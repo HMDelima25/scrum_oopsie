@@ -127,6 +127,7 @@ module.exports = function createApp({
   );
   app.use("/api/auth", require("./routes/auth.routes"));
   app.use("/api/admin", require("./routes/admin.routes"));
+  app.use("/api/customer", require("./routes/customer.routes"));
   app.use("/api/reports", require("./routes/report.routes"));
   app.use("/api", require("./routes/ui.routes"));
   app.use("/api", require("./routes/erp.routes"));

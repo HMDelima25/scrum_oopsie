@@ -38,6 +38,27 @@
             <div><dt>Username</dt><dd id="account-username"></dd></div>
             <div><dt>Customer record</dt><dd id="account-link-status"></dd></div>
           </dl>
+          <p class="eyebrow">Linked customer record</p>
+          <h2 id="account-title">Your customer profile</h2>
+          <form class="portal-profile-form" id="customer-profile-form" novalidate>
+            <dl class="portal-details">
+              <div><dt>Customer number</dt><dd id="profile-custno"></dd></div>
+              <div><dt>Customer name</dt><dd id="profile-customer-name"></dd></div>
+              <div class="portal-detail-editable">
+                <dt><label for="profile-address">Address</label></dt>
+                <dd>
+                  <input id="profile-address" name="address" type="text" maxlength="50" autocomplete="street-address" aria-describedby="profile-address-error" required disabled />
+                  <span class="portal-field-error" id="profile-address-error"></span>
+                </dd>
+              </div>
+              <div><dt>Payment terms</dt><dd id="profile-payterm"></dd></div>
+            </dl>
+            <div class="portal-profile-actions">
+              <button class="portal-save-button" id="profile-save" type="submit" disabled>Save changes</button>
+              <button class="portal-cancel-button" id="profile-cancel" type="button" disabled>Discard</button>
+            </div>
+            <p class="portal-save-status" id="profile-save-status" role="status" aria-live="polite"></p>
+          </form>
         </div>
       </section>
       <p class="portal-message" id="portal-message" role="alert"></p>
