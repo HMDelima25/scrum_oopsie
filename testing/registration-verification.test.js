@@ -54,6 +54,9 @@ test('Registration email proof gates approval and consumes codes once',async t=>
  assert.equal(login.status,200);
  assert.equal(login.body.data.account_type,'customer');
  assert.equal(login.body.data.customer_linked,false);
+ const me=await fetch(`http://127.0.0.1:${server.address().port}/api/auth/me`,{headers:{cookie}});
+ assert.equal(me.status,200);
+ assert.equal((await me.json()).data.customer_linked,false);
  assert.equal(login.body.data.portal_status,'link_required');
  const me=await fetch(`http://127.0.0.1:${server.address().port}/api/auth/me`,{headers:{cookie}});
  assert.equal(me.status,200);

@@ -365,6 +365,9 @@
     margin-top: 70px;
   }
 
+  .portal-card {
+    gap: 13px;
+  }
   .portal-header {
     gap: 14px;
   }

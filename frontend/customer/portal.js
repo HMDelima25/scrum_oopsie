@@ -1,5 +1,9 @@
 (() => {
   const shell = document.querySelector(".portal-shell");
+  const title = document.querySelector("#account-title");
+  const status = document.querySelector("#portal-status");
+  const message = document.querySelector("#portal-message");
+  const signOut = document.querySelector("#portal-signout");
   const message = document.querySelector("#portal-message");
   const signOut = document.querySelector("#portal-signout");
   const profileForm = document.querySelector("#customer-profile-form");
@@ -82,6 +86,13 @@
         location.assign("/UI-UX/modules/dashboard/index.html");
         return;
       }
+      document.querySelector("#portal-name").textContent = user.name ? `, ${user.name}` : "";
+      if (user.customer_linked) {
+        title.textContent = "Your customer account is linked";
+        status.textContent = "Your account is connected to its customer record. Customer services will be available here as they are introduced.";
+      } else {
+        title.textContent = "Customer record linking in progress";
+        status.textContent = "Your account is approved. A HOPE representative must link it to your customer record before customer information is available.";
       if (!user.customer_linked || user.portal_status !== "ready") {
         location.assign("/UI-UX/index.html");
         return;
@@ -99,6 +110,8 @@
     })
     .catch((error) => {
       message.textContent = error.message;
+      title.textContent = "Account status unavailable";
+      status.textContent = "Please refresh the page to try again.";
     })
     .finally(() => {
       shell.setAttribute("aria-busy", "false");
