@@ -43,6 +43,65 @@ function requireCustomerRecord(req, res, next) {
     );
   next();
 }
+function requireInternalAccount(req, res, next) {
+  if (req.user?.account_type === "customer")
+    return next(
+      new HttpError(
+        403,
+        "Customer accounts can only access their customer portal.",
+      ),
+    );
+  next();
+}
+const requireCustomerAccount = wrap(async (req, res, next) => {
+  if (
+    req.user?.account_type !== "customer" ||
+    req.user.status !== "approved" ||
+    req.user.is_deleted ||
+    !req.user.customer_custno
+  )
+    throw new HttpError(
+      403,
+      "Customer portal access requires an approved account linked to an active customer record.",
+    );
+  const requestedCustno =
+    req.params.custno ?? req.query.custno ?? req.body?.custno;
+  if (
+    requestedCustno !== undefined &&
+    requestedCustno !== req.user.customer_custno
+  )
+    throw new HttpError(403, "You can only access your linked customer record.");
+  const customer = check(
+    await req.app.locals.db
+      .from("customer")
+      .select("custno,custname,address,payterm")
+      .eq("custno", req.user.customer_custno)
+      .eq("is_deleted", false)
+      .maybeSingle(),
+  );
+  if (!customer)
+    throw new HttpError(
+      403,
+      "Customer portal access requires an approved account linked to an active customer record.",
+    );
+  req.customerRecord = customer;
+  next();
+});
+const requireCustomerPortal = wrap(async (req, res, next) => {
+  if (req.user?.account_type !== "customer")
+    return res.redirect("/UI-UX/modules/dashboard/index.html");
+  if (!req.user.customer_custno) return res.redirect("/UI-UX/index.html");
+  const customer = check(
+    await req.app.locals.db
+      .from("customer")
+      .select("custno")
+      .eq("custno", req.user.customer_custno)
+      .eq("is_deleted", false)
+      .maybeSingle(),
+  );
+  if (!customer) return res.redirect("/UI-UX/index.html");
+  next();
+});
 function checkPermission(module, action = "view") {
   return (req, res, next) =>
     allowed(req.user, `${module}.${action}`)
@@ -54,5 +113,8 @@ module.exports = {
   requireAdmin,
   requireSuperadmin,
   requireCustomerRecord,
+  requireInternalAccount,
+  requireCustomerAccount,
+  requireCustomerPortal,
   checkPermission,
 };

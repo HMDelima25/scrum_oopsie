@@ -8,6 +8,7 @@ const {
   object,
 } = require("../lib/http");
 const { hash } = require("../lib/tokens");
+const authenticatedUser = require("../lib/authenticated-user");
 const safe = "id,username,email,name,role,status,rights,created_at";
 function username(value) {
   const u = text(value, "Username", 32).toLowerCase();
@@ -114,6 +115,7 @@ async function loginUser(req, res) {
       customer_linked:
         user.account_type === "customer" && Boolean(user.customer_custno),
     },
+    data: await authenticatedUser(req.app.locals.db, user),
   });
 }
 async function logoutUser(req, res) {
@@ -163,6 +165,10 @@ function getMe(req, res) {
       account_type,
       customer_linked: account_type === "customer" && Boolean(customer_custno),
     },
+async function getMe(req, res) {
+  res.json({
+    status: "success",
+    data: await authenticatedUser(req.app.locals.db, req.user),
   });
 }
 module.exports = {

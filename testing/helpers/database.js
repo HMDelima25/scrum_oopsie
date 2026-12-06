@@ -46,6 +46,7 @@ async function createDatabase() {
   await pg.exec((await fs.readFile(path.join(__dirname,'../../database/migrations/20261201002100_customer_account_identity.sql'),'utf8')).split('-- migrate:down')[0]);
   await pg.exec((await fs.readFile(path.join(__dirname,'../../database/migrations/20261201002200_customer_registration_permissions.sql'),'utf8')).split('-- migrate:down')[0]);
   await pg.exec((await fs.readFile(path.join(__dirname,'../../database/migrations/20261201002300_customer_account_linking.sql'),'utf8')).split('-- migrate:down')[0]);
+  await pg.exec((await fs.readFile(path.join(__dirname,'../../database/migrations/20261201002400_customer_portal_profile.sql'),'utf8')).split('-- migrate:down')[0]);
   const db = {
     pg,
     from(table) {
