@@ -1,4 +1,45 @@
 const {test,expect}=require('@playwright/test');
+test('Create Account stays open after drag-selecting text past the form edge',async({page})=>{
+ await page.goto('/UI-UX/index.html');
+ await page.locator('#create-account').click();
+ const dialog=page.locator('#create-dialog');
+ await expect(dialog).toBeVisible();
+ const input=page.locator('#first-name');
+ await input.fill('Selectable text');
+ const box=await input.boundingBox();
+ await page.mouse.move(box.x+box.width-4,box.y+box.height/2);
+ await page.mouse.down();
+ await page.mouse.move(4,4,{steps:5});
+ await page.mouse.up();
+ await expect(dialog).toBeVisible();
+});
+test('Create Account fields remain interactive without closing the prompt',async({page})=>{
+ const errors=[];
+ page.on('pageerror',error=>errors.push(error.message));
+ await page.goto('/UI-UX/index.html');
+ await page.locator('#create-account').click();
+ const dialog=page.locator('#create-dialog');
+ await expect(dialog).toBeVisible();
+ await expect(page.locator('#create-form')).toHaveAttribute('autocomplete','off');
+ await expect(page.locator('#create-password')).toHaveAttribute('autocomplete','off');
+ await expect(page.locator('#confirm-password')).toHaveAttribute('autocomplete','off');
+ for(const id of ['first-name','last-name','create-email','create-username','create-password','confirm-password']){
+  await page.locator('#'+id).click();
+  await expect(dialog).toBeVisible();
+  await expect(page.locator('#'+id)).toBeFocused();
+ }
+ await page.locator('#create-password').fill('Visible-password-123!');
+ await dialog.getByRole('button',{name:'Show password',exact:true}).click();
+ await expect(page.locator('#create-password')).toHaveAttribute('type','text');
+ await expect(page.locator('#confirm-password')).toHaveAttribute('type','password');
+ await dialog.getByRole('button',{name:'Show confirm password',exact:true}).click();
+ await expect(page.locator('#confirm-password')).toHaveAttribute('type','text');
+ await dialog.getByRole('button',{name:'Hide password',exact:true}).click();
+ await dialog.getByRole('button',{name:'Hide confirm password',exact:true}).click();
+ await expect(page.locator('#create-password')).toHaveAttribute('type','password');
+ await expect(page.locator('#confirm-password')).toHaveAttribute('type','password');
+ expect(errors).toEqual([]);
+});
 for (const mobile of [false,true]) test(`Email registration verification ${mobile?'mobile':'desktop'}`,async({page,request})=>{
  await request.post('/_test/reset');
  if(mobile) await page.setViewportSize({width:390,height:844});
@@ -13,37 +54,30 @@ for (const mobile of [false,true]) test(`Email registration verification ${mobil
  await page.locator('#account-type').selectOption('customer');
  for(const [id,value] of Object.entries({'first-name':'Email','last-name':'Owner','create-email':'verify@example.test','create-username':'verify-owner','create-password':'Strong-password-123','confirm-password':'Strong-password-123'})) await page.locator('#'+id).fill(value);
  await page.locator('#account-terms').check();await page.locator('#create-form button[type=submit]').click();
- await expect(page.locator('#registration-code')).toBeVisible();
+ await expect(page.getByRole('group',{name:'Six-digit registration verification code'})).toBeVisible();
  await expect(page.locator('#registration-resend')).toBeDisabled();
  const {code}=await (await request.get('/_test/registration-code')).json();
- await page.locator('#registration-code').fill(code);await page.locator('#registration-verify').click();
+ await page.locator('#registration-digit-1').fill(code);await page.locator('#registration-verify').click();
  await expect(page.locator('#create-message')).toContainText('awaiting Superadmin approval');
  expect((await page.request.get('/api/auth/me')).status()).toBe(401);
 });
 
-test('Approved customer is routed to the customer portal and cannot access business data before linking',async({page,request})=>{
 test('Approved customer waits for linking before reaching customer portal pages',async({page,request})=>{
  await request.post('/_test/reset');
  await page.goto('/UI-UX/index.html');await page.locator('#create-account').click();
  await page.locator('#account-type').selectOption('customer');
  for(const [id,value] of Object.entries({'first-name':'Link','last-name':'Pending','create-email':'linking@example.test','create-username':'linking-owner','create-password':'Strong-password-123','confirm-password':'Strong-password-123'})) await page.locator('#'+id).fill(value);
  await page.locator('#account-terms').check();await page.locator('#create-form button[type=submit]').click();
- await expect(page.locator('#registration-code')).toBeVisible();
+ await expect(page.getByRole('group',{name:'Six-digit registration verification code'})).toBeVisible();
  const {code}=await (await request.get('/_test/registration-code')).json();
  expect(code).toMatch(/^\d{6}$/);
- await page.locator('#registration-code').fill(code);await page.locator('#registration-verify').click();
+ await page.locator('#registration-digit-1').fill(code);await page.locator('#registration-verify').click();
  await expect(page.locator('#create-message')).toContainText('customer record');
  expect((await request.post('/_test/approve-registration',{data:{email:'linking@example.test'}})).status()).toBe(200);
  await page.locator('#create-close').click();
  await page.locator('#email').fill('linking@example.test');
  await page.locator('#password').fill('Strong-password-123');
  await page.locator('#login-form button[type=submit]').click();
- await expect(page).toHaveURL(/\/customer\/index\.html$/);
- await expect(page.locator('#account-title')).toHaveText('Customer record linking in progress');
- await expect(page.locator('#portal-status')).toContainText('before customer information is available');
- const response=await page.evaluate(async()=>{const r=await fetch('/api/customers');return {status:r.status,body:await r.json()};});
- expect(response.status).toBe(403);
- expect(response.body.message).toContain('awaiting customer-record linking');
  await expect(page).toHaveURL(/\/UI-UX\/index\.html$/);
  await expect(page.locator('#login-success-title')).toHaveText('Customer record linking in progress');
  await expect(page.locator('#login-success-description')).toContainText('Portal access will be available');

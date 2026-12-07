@@ -1,4 +1,17 @@
 (() => {
+  function closeDialogOnBackdropClick(dialog) {
+    // Only close when the press both started and ended on the backdrop, so
+    // drag-selecting text in an input and releasing outside the form keeps it open.
+    let pressedBackdrop = false;
+    dialog.addEventListener("pointerdown", (e) => {
+      pressedBackdrop = e.target === dialog;
+    });
+    dialog.addEventListener("click", (e) => {
+      if (pressedBackdrop && e.target === dialog) dialog.close();
+      pressedBackdrop = false;
+    });
+  }
+
   const $ = (s) => document.querySelector(s);
   const { send } = window.HopeAuthApi;
   function fieldError(input, text) {
@@ -94,7 +107,6 @@
   const successDialog = $("#login-success-dialog");
   function signedIn(user) {
     if (user.account_type === "customer") {
-      location.assign("/customer/index.html");
       if (user.portal_status === "ready" && user.customer_linked) {
         location.assign("/customer/index.html");
         return;
@@ -112,16 +124,13 @@
       successDialog.showModal();
       return;
     }
-    if (user.role !== "user") {
-      location.assign("modules/dashboard/index.html");
-      return;
-    }
-    $("#login-success-title").textContent = "Signed in successfully";
-    $("#login-success-description").textContent =
-      "Your account is signed in. The User workspace is still being prepared.";
-    $("#form-message").textContent = "";
-    $("#password").value = "";
-    successDialog.showModal();
+    const destination =
+      user.workspace === "admin"
+        ? "/UI-UX/modules/dashboard/index.html"
+        : user.workspace === "staff"
+          ? "/UI-UX/staff/modules/dashboard/index.html"
+          : "/UI-UX/user/dashboard/index.html";
+    location.assign(destination);
   }
   $("#login-success-close").onclick = () => successDialog.close();
   $("#login-success-logout").onclick = async () => {
@@ -132,13 +141,11 @@
       $("#login-success-message").textContent = error.message;
     }
   };
-  successDialog.addEventListener("click", (e) => {
-    if (e.target === successDialog) successDialog.close();
-  });
+  closeDialogOnBackdropClick(successDialog);
   fetch("/api/auth/me", { credentials: "same-origin" })
     .then((r) => (r.ok ? r.json() : null))
     .then((result) => {
-      if (result?.data?.role === "user") signedIn(result.data);
+      if (result?.data) signedIn(result.data);
     })
     .catch(() => {});
   const form = $("#login-form"),
@@ -219,9 +226,7 @@
     "close",
     () => ($("#quick-email-password").value = ""),
   );
-  quickEmailDialog.addEventListener("click", (e) => {
-    if (e.target === quickEmailDialog) quickEmailDialog.close();
-  });
+  closeDialogOnBackdropClick(quickEmailDialog);
   $("#quick-email-create").onclick = () => {
     const address = $("#quick-email").value;
     quickEmailDialog.close();
@@ -260,10 +265,7 @@
   };
   window.initializeHopeRegistration({ $, matchPassword, validateInputs, fieldError, send });
   const reset = window.initializeHopeRecovery({ $, guides, email, password, matchPassword, validateInputs, fieldError, send });
-  for (const d of [create, reset])
-    d.addEventListener("click", (e) => {
-      if (e.target === d) d.close();
-    });
+  for (const d of [create, reset]) closeDialogOnBackdropClick(d);
   const highlights = [
     [
       "Built for daily operations",
@@ -282,8 +284,11 @@
     ],
   ];
   let active = 0;
+  let highlightTimer;
+  const featurePanel = $(".feature-panel");
+  const highlightInterval = 5200;
   function show(i) {
-    active = (i + 3) % 3;
+    active = (i + highlights.length) % highlights.length;
     const item = highlights[active];
     $("#feature-kicker").textContent = item[0];
     $("#feature-title").textContent = item[1];
@@ -296,9 +301,33 @@
       );
     });
   }
-  $("#previous-slide").onclick = () => show(active - 1);
-  $("#next-slide").onclick = () => show(active + 1);
+
+  function startHighlightTimer() {
+    window.clearTimeout(highlightTimer);
+    if (document.hidden || featurePanel.matches(":hover, :focus-within")) return;
+    highlightTimer = window.setTimeout(() => {
+      show(active + 1);
+      startHighlightTimer();
+    }, highlightInterval);
+  }
+
+  function navigateTo(i) {
+    show(i);
+    startHighlightTimer();
+  }
+
+  $("#previous-slide").onclick = () => navigateTo(active - 1);
+  $("#next-slide").onclick = () => navigateTo(active + 1);
   document
     .querySelectorAll("[data-slide]")
-    .forEach((b) => (b.onclick = () => show(Number(b.dataset.slide))));
+    .forEach((b) => (b.onclick = () => navigateTo(Number(b.dataset.slide))));
+
+  featurePanel.addEventListener("mouseenter", () => window.clearTimeout(highlightTimer));
+  featurePanel.addEventListener("mouseleave", startHighlightTimer);
+  featurePanel.addEventListener("focusin", () => window.clearTimeout(highlightTimer));
+  featurePanel.addEventListener("focusout", (event) => {
+    if (!featurePanel.contains(event.relatedTarget)) startHighlightTimer();
+  });
+  document.addEventListener("visibilitychange", startHighlightTimer);
+  startHighlightTimer();
 })();
