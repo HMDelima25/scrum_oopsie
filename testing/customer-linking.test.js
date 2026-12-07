@@ -69,7 +69,6 @@ test("Customer linking is protected, validated, unique, and audited", async (t) 
   assert.equal(linked.body.data.customer_custno, "C1001");
   const linkedLogin = await login("customer-one@example.test");
   assert.equal(linkedLogin.response.status, 200);
-  assert.equal((await linkedLogin.response.json()).data.customer_linked, true);
   const linkedAuthData = (await linkedLogin.response.json()).data;
   assert.equal(linkedAuthData.account_type, "customer");
   assert.equal(linkedAuthData.customer_linked, true);
@@ -132,9 +131,6 @@ test("Customer linking is protected, validated, unique, and audited", async (t) 
   assert.equal(anonymousPortalAlias.status, 302);
   assert.equal(anonymousPortalAlias.headers.get("location"), "/customer/index.html");
 
-  const employee = await login("link-user@example.test");
-  assert.equal(employee.response.status, 200);
-  assert.equal((await link(employee.cookie, id("customer-two@example.test"), "C1001")).status, 403);
   const employeePortal = await fetch(`${base}/customer/index.html`, {
     headers: { cookie: employee.cookie },
     redirect: "manual",

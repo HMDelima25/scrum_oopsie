@@ -4,10 +4,6 @@ const ui = require("../config/ui.json");
 const {
   requireUser,
   requireCustomerRecord,
-} = require("../middleware/auth.middleware");
-const { allowed } = require("../lib/permissions");
-const { wrap, check, HttpError } = require("../lib/http");
-router.use(requireUser, requireCustomerRecord);
   requireInternalAccount,
 } = require("../middleware/auth.middleware");
 const { allowed } = require("../lib/permissions");
