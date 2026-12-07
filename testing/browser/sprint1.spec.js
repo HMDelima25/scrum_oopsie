@@ -91,6 +91,7 @@ for (const [username, notice] of [
 test("S1-REG-VERIFY-01 account is created only after the emailed six-digit code", async ({ page }) => {
   await page.goto("/UI-UX/index.html");
   await page.getByRole("button", { name: "Create an account", exact: true }).click();
+  await page.getByLabel("Account type", { exact: true }).selectOption("employee");
   await page.getByLabel("First name", { exact: true }).fill("Verified");
   await page.getByLabel("Last name", { exact: true }).fill("Applicant");
   await page.locator("#create-email").fill("verified-applicant@example.test");

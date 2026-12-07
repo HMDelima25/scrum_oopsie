@@ -126,10 +126,10 @@
     }
     const destination =
       user.workspace === "admin"
-        ? "/admin/dashboard/index.html"
+        ? "/UI-UX/modules/dashboard/index.html"
         : user.workspace === "staff"
-          ? "/staff/dashboard/index.html"
-          : "/user/dashboard/index.html";
+          ? "/UI-UX/staff/modules/dashboard/index.html"
+          : "/UI-UX/user/dashboard/index.html";
     location.assign(destination);
   }
   $("#login-success-close").onclick = () => successDialog.close();
