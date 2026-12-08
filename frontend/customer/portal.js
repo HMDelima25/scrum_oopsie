@@ -1,9 +1,5 @@
 (() => {
   const shell = document.querySelector(".portal-shell");
-  const title = document.querySelector("#account-title");
-  const status = document.querySelector("#portal-status");
-  const message = document.querySelector("#portal-message");
-  const signOut = document.querySelector("#portal-signout");
   const message = document.querySelector("#portal-message");
   const signOut = document.querySelector("#portal-signout");
   const profileForm = document.querySelector("#customer-profile-form");
@@ -18,18 +14,6 @@
     location.assign("/UI-UX/index.html?authMessage=Please%20sign%20in%20to%20view%20your%20customer%20portal.");
   }
 
-  fetch("/api/auth/me", { credentials: "same-origin" })
-    .then(async (response) => {
-      if (response.status === 401) {
-        redirectToSignIn();
-        return null;
-      }
-      if (!response.ok) throw new Error("We could not confirm your account. Please try again.");
-      return response.json();
-    })
-    .then((result) => {
-      if (!result) return;
-      const user = result.data;
   async function responseData(response) {
     if (response.status === 401) {
       redirectToSignIn();
@@ -86,13 +70,6 @@
         location.assign("/UI-UX/modules/dashboard/index.html");
         return;
       }
-      document.querySelector("#portal-name").textContent = user.name ? `, ${user.name}` : "";
-      if (user.customer_linked) {
-        title.textContent = "Your customer account is linked";
-        status.textContent = "Your account is connected to its customer record. Customer services will be available here as they are introduced.";
-      } else {
-        title.textContent = "Customer record linking in progress";
-        status.textContent = "Your account is approved. A HOPE representative must link it to your customer record before customer information is available.";
       if (!user.customer_linked || user.portal_status !== "ready") {
         location.assign("/UI-UX/index.html");
         return;
@@ -101,21 +78,7 @@
         document.querySelector("#portal-name").textContent = user.name ? `, ${user.name}` : "";
         document.querySelector("#portal-status").textContent =
           "Your account is linked to an active customer record. You can review your account details from the navigation.";
-      } else {
-        document.querySelector("#account-name").textContent = user.name || "Not provided";
-        document.querySelector("#account-email").textContent = user.email || "Not provided";
-        document.querySelector("#account-username").textContent = user.username || "Not provided";
-        document.querySelector("#account-link-status").textContent = "Linked";
-      }
-    })
-    .catch((error) => {
-      message.textContent = error.message;
-      title.textContent = "Account status unavailable";
-      status.textContent = "Please refresh the page to try again.";
-    })
-    .finally(() => {
-      shell.setAttribute("aria-busy", "false");
-    });
+      } else if (shell.dataset.portalPage === "account") {
         await loadProfile();
       }
     } catch (error) {

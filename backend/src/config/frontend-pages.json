@@ -2,6 +2,8 @@
   "/UI-UX/index.html": "frontend/login/sign-in/index.html",
   "/customer/index.html": "frontend/customer/index.html",
   "/customer/account.html": "frontend/customer/account.html",
+  "/customer/sales.html": "frontend/customer/sales.html",
+  "/customer/sale.html": "frontend/customer/sale.html",
   "/UI-UX/modules/administrator/index.html": "frontend/admin/settings/index.html",
   "/UI-UX/modules/customers/index.html": "frontend/admin/customers/index.html",
   "/UI-UX/modules/dashboard/index.html": "frontend/admin/dashboard/index.html",

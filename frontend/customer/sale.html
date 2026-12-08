@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="description" content="Your HOPE, Inc. sales transaction details" />
+    <title>Sale Details | HOPE, Inc.</title>
+    <link rel="stylesheet" href="/frontend/admin/ui/dashboard.css" />
+    <link rel="stylesheet" href="/frontend/customer/portal.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#portal-content">Skip to sale details</a>
+    <main class="portal-shell" id="portal-content" data-portal-page="sale" aria-busy="true">
+      <header class="portal-header">
+        <a class="portal-brand" href="/customer/index.html" aria-label="HOPE, Inc. customer portal">
+          <span class="brand-symbol" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span><strong>HOPE, Inc.</strong><small>Customer portal</small></span>
+        </a>
+        <nav class="portal-nav" aria-label="Customer navigation">
+          <a href="/customer/index.html">Home</a>
+          <a href="/customer/account.html">My account</a>
+          <a href="/customer/sales.html" aria-current="page">Sales history</a>
+        </nav>
+        <button class="portal-signout" id="portal-signout" type="button">Sign out</button>
+      </header>
+      <section class="portal-welcome portal-sale-welcome" aria-labelledby="portal-title">
+        <p class="eyebrow">Sales history</p>
+        <h1 id="portal-title">Sale details</h1>
+        <p class="portal-subtitle">Review the items, totals, and payments recorded for this sale.</p>
+        <a class="portal-back-link" href="/customer/sales.html">← Back to sales history</a>
+      </section>
+      <p id="sale-loading" class="portal-inline-status" role="status">Loading sale details…</p>
+      <section id="sale-details" hidden>
+        <div class="portal-card portal-sale-summary">
+          <div>
+            <p class="eyebrow">Transaction</p>
+            <h2 id="sale-number"></h2>
+          </div>
+          <div class="portal-sale-date">
+            <span>Sale date</span>
+            <strong id="sale-date"></strong>
+          </div>
+        </div>
+        <section class="portal-sales-section portal-items-section" aria-labelledby="items-heading">
+          <div class="portal-section-heading">
+            <div><p class="eyebrow">Purchased</p><h2 id="items-heading">Items</h2></div>
+          </div>
+          <div class="portal-table-wrap">
+            <table class="portal-sales-table">
+              <thead><tr><th scope="col">Item</th><th scope="col">Quantity</th><th scope="col">Unit price</th><th scope="col">Line total</th></tr></thead>
+              <tbody id="sale-items"></tbody>
+            </table>
+          </div>
+          <p id="sale-pricing-note" class="portal-inline-status" hidden>Some items do not have a recorded price for the sale date.</p>
+          <dl class="portal-totals">
+            <div><dt>Sale total</dt><dd id="sale-total"></dd></div>
+            <div><dt>Recorded payments</dt><dd id="sale-paid"></dd></div>
+            <div class="portal-balance"><dt>Remaining balance</dt><dd id="sale-balance"></dd></div>
+          </dl>
+        </section>
+        <section class="portal-sales-section portal-payments-section" aria-labelledby="payments-heading">
+          <div class="portal-section-heading">
+            <div><p class="eyebrow">Payment activity</p><h2 id="payments-heading">Recorded payments</h2></div>
+          </div>
+          <div id="payments-empty" class="portal-empty-state portal-empty-state--compact" hidden>
+            <p>No payments have been recorded for this sale.</p>
+          </div>
+          <div class="portal-table-wrap" id="payments-table-wrap">
+            <table class="portal-sales-table">
+              <thead><tr><th scope="col">Receipt</th><th scope="col">Payment date</th><th scope="col">Amount</th></tr></thead>
+              <tbody id="sale-payments"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+      <p class="portal-message" id="portal-message" role="alert"></p>
+      <footer class="portal-footer">HOPE, Inc. <span aria-hidden="true">·</span> Customer services</footer>
+    </main>
+    <script src="/frontend/shared/api/auth.js"></script>
+    <script src="/frontend/customer/portal.js"></script>
+    <script src="/frontend/customer/sales.js"></script>
+  </body>
+</html>
