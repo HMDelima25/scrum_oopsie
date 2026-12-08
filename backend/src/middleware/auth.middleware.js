@@ -6,7 +6,7 @@ const requireUser = wrap(async (req, res, next) => {
     await req.app.locals.db
       .from("users")
       .select(
-        "id,username,email,name,role,status,rights,account_type,customer_custno,auth_version,is_deleted",
+        "id,username,email,name,role,status,rights,permission_role_id,account_type,customer_custno,auth_version,is_deleted",
       )
       .eq("id", req.session.userId)
       .maybeSingle(),

@@ -14,7 +14,7 @@ test("customer outstanding balances include active unpaid sales", async (t) => {
     [await bcrypt.hash(password, 4)],
   );
   await db.pg.query(
-    `UPDATE users SET rights=$1 WHERE email='balance-customer-only@example.test'`,
+    `UPDATE users SET permission_role_id=NULL,rights=$1 WHERE email='balance-customer-only@example.test'`,
     [{ "customers.view": true }],
   );
   await db.pg.exec(`

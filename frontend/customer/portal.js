@@ -26,11 +26,13 @@
   }
 
   function showProfileStatus(text, state = "") {
+    if (!profileSaveStatus) return;
     profileSaveStatus.textContent = text;
     profileSaveStatus.dataset.state = state;
   }
 
   function clearAddressError() {
+    if (!profileAddressError || !profileAddress) return;
     profileAddressError.textContent = "";
     profileAddress.removeAttribute("aria-invalid");
   }
@@ -42,29 +44,23 @@
   }
 
   async function loadProfile() {
-    const response = await fetch("/api/customer/profile", {
-      credentials: "same-origin",
-    });
-    const profile = await responseData(response);
+    const profile = await responseData(
+      await fetch("/api/customer/profile", { credentials: "same-origin" }),
+    );
     if (!profile) return;
     document.querySelector("#profile-custno").textContent = profile.custno;
-    document.querySelector("#profile-customer-name").textContent =
-      profile.custname || "Not provided";
-    document.querySelector("#profile-payterm").textContent =
-      profile.payterm || "Not provided";
+    document.querySelector("#profile-customer-name").textContent = profile.custname || "Not provided";
+    document.querySelector("#profile-payterm").textContent = profile.payterm || "Not provided";
     profileAddress.value = profile.address || "";
     savedAddress = profileAddress.value;
-    profileAddress.disabled = false;
-    profileSave.disabled = false;
-    profileCancel.disabled = false;
+    setProfileSaving(false);
   }
 
   (async () => {
     try {
-      const response = await fetch("/api/auth/me", {
-        credentials: "same-origin",
-      });
-      const user = await responseData(response);
+      const user = await responseData(
+        await fetch("/api/auth/me", { credentials: "same-origin" }),
+      );
       if (!user) return;
       if (user.account_type !== "customer") {
         location.assign("/UI-UX/modules/dashboard/index.html");
@@ -76,6 +72,7 @@
       }
       if (shell.dataset.portalPage === "home") {
         document.querySelector("#portal-name").textContent = user.name ? `, ${user.name}` : "";
+        document.querySelector("#account-title").textContent = "Welcome to your portal";
         document.querySelector("#portal-status").textContent =
           "Your account is linked to an active customer record. You can review your account details from the navigation.";
       } else if (shell.dataset.portalPage === "account") {
@@ -92,31 +89,26 @@
     event.preventDefault();
     clearAddressError();
     const address = profileAddress.value.trim();
-    if (!address) {
-      profileAddressError.textContent = "Please enter your address.";
+    if (!address || address.length > 50) {
+      profileAddressError.textContent = !address
+        ? "Please enter your address."
+        : "Address must be 50 characters or fewer.";
       profileAddress.setAttribute("aria-invalid", "true");
       profileAddress.focus();
       showProfileStatus("");
       return;
     }
-    if (address.length > 50) {
-      profileAddressError.textContent = "Address must be 50 characters or fewer.";
-      profileAddress.setAttribute("aria-invalid", "true");
-      profileAddress.focus();
-      showProfileStatus("");
-      return;
-    }
-
     setProfileSaving(true);
-    showProfileStatus("Saving your changes…");
+    showProfileStatus("Saving your changes...");
     try {
-      const response = await fetch("/api/customer/profile", {
-        method: "PATCH",
-        credentials: "same-origin",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ address }),
-      });
-      const profile = await responseData(response);
+      const profile = await responseData(
+        await fetch("/api/customer/profile", {
+          method: "PATCH",
+          credentials: "same-origin",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ address }),
+        }),
+      );
       if (!profile) return;
       profileAddress.value = profile.address;
       savedAddress = profile.address;
