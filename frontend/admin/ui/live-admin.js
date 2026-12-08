@@ -178,6 +178,12 @@
     app.querySelectorAll(":scope > :not(#sidebar)").forEach(el=>el.remove());
     if(existingSidebar)template.content.querySelector("#sidebar").remove();
     app.append(template.content);
+    if(module==="sales"&&admin()){
+      const report=document.createElement("article");
+      report.className="panel product-sales-report-panel";
+      report.dataset.productSalesReport="";
+      document.querySelector("#live-content").before(report);
+    }
     // Restore Natalia's original navigation markup; retain only live access filtering and handlers.
     const routeKeys = {Dashboard:"dashboard",Customers:"customers",Products:"products","Human Resources":"human-resources",Sales:"sales","User Management":"user-management"};
     document.querySelectorAll(".sidebar-nav a").forEach(a => {
