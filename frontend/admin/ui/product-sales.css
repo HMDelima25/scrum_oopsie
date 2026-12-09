@@ -1,0 +1,34 @@
+.product-sales-report-panel{grid-column:1/-1;min-width:0}
+.product-sales-report-panel .product-sales-heading{align-items:flex-end}
+.product-sales-report-panel h2{margin:0;font:800 1.18rem/1.2 "Manrope",sans-serif}
+.product-sales-controls{display:flex;align-items:flex-end;gap:10px}
+.product-sales-search{display:grid;min-width:min(230px,100%);gap:5px;color:var(--muted);font-size:.72rem;font-weight:700}
+.product-sales-search input{min-height:40px;padding:8px 11px;color:var(--ink);border:1px solid var(--line);border-radius:11px;background:#fff;font:inherit}
+.product-sales-filter{display:grid;min-width:min(230px,100%);gap:5px;color:var(--muted);font-size:.72rem;font-weight:700}
+.product-sales-filter select{min-height:40px;padding:8px 34px 8px 11px;color:var(--ink);border:1px solid var(--line);border-radius:11px;background:#fff;font:inherit}
+.product-sales-search input:disabled,.product-sales-filter select:disabled{cursor:wait;opacity:.65}
+.product-sales-note,.product-sales-status,.product-sales-empty,.product-sales-missing{color:var(--muted);font-size:.76rem;line-height:1.55}
+.product-sales-note{margin:12px 0 18px}
+.product-sales-status{min-height:20px;margin:12px 0}
+.product-sales-status.is-error{color:var(--danger)}
+.product-sales-chart{display:grid;margin:18px 0 24px;gap:12px}
+.product-sales-chart-row{display:grid;min-width:0;grid-template-columns:minmax(120px,1fr) minmax(100px,2.4fr) minmax(90px,auto);align-items:center;gap:12px}
+.product-sales-chart-label{overflow:hidden;color:var(--ink);font-size:.73rem;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+.product-sales-chart-track{height:12px;overflow:hidden;border-radius:20px;background:rgba(7,62,87,.09)}
+.product-sales-chart-bar{display:block;height:100%;min-width:0;border-radius:inherit;background:linear-gradient(90deg,var(--ocean-dark),var(--ocean));transition:width .2s ease}
+.product-sales-chart-value{color:var(--muted);font-size:.7rem;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.product-sales-table{min-width:720px}
+.product-sales-table th:not(:first-child),.product-sales-table td:not(:first-child){text-align:right}
+.product-sales-table td:first-child{min-width:260px;white-space:normal}
+.product-sales-product strong,.product-sales-product small{display:block}
+.product-sales-product small,.product-sales-current small{margin-top:4px;color:var(--muted);font-size:.68rem}
+.product-sales-details{margin-top:8px}
+.product-sales-details summary{width:max-content;max-width:100%;color:var(--ocean);font-size:.7rem;font-weight:700;cursor:pointer}
+.product-sales-records{display:grid;max-height:300px;margin:8px 0 0;padding:0;overflow:auto;list-style:none;gap:7px}
+.product-sales-record{padding:9px 10px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.62);font-size:.68rem}
+.product-sales-record strong,.product-sales-record span{display:block}
+.product-sales-record span{margin-top:3px;color:var(--muted)}
+.product-sales-empty{padding:18px;border:1px dashed var(--line);border-radius:14px;background:rgba(255,255,255,.44)}
+.product-sales-missing{margin:12px 0 0;padding:10px 12px;border-radius:11px;background:var(--gold-soft)}
+@media(max-width:640px){.product-sales-report-panel .product-sales-heading{align-items:stretch;flex-direction:column}.product-sales-controls{align-items:stretch;flex-direction:column}.product-sales-search,.product-sales-filter{min-width:0}.product-sales-chart-row{grid-template-columns:minmax(90px,1fr) minmax(65px,1.2fr) minmax(76px,auto);gap:8px}.product-sales-chart-label{font-size:.66rem}.product-sales-chart-value{font-size:.64rem}.product-sales-table td:first-child{min-width:230px}}
+@media(prefers-reduced-motion:reduce){.product-sales-chart-bar{transition:none}}
