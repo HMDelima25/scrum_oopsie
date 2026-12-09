@@ -30,6 +30,19 @@ test("Admin product sales report shows sale-time prices, current prices, custome
   await expect(product.locator("td").nth(3)).toHaveText("$35.00");
   await expect(product.locator("td").nth(4)).toContainText("$15.00");
 
+  const search = report.getByLabel("Search products by name or code");
+  await search.fill("QAPROD");
+  await expect(report.locator("tbody tr")).toHaveCount(1);
+  await expect(product).toBeVisible();
+  await expect(product.getByText("2 × $10.00", { exact: true })).toBeVisible();
+  await expect(product.getByText("1 × $15.00", { exact: true })).toBeVisible();
+  await search.fill("not-a-product");
+  await expect(report.locator(".product-sales-empty")).toContainText(
+    "No products match",
+  );
+  await search.fill("");
+  await expect(report.locator("tbody tr")).toHaveCount(2);
+
   await product.locator("summary").click();
   await expect(product.getByText("QA Customer (C0001)", { exact: false })).toBeVisible();
   await expect(product.getByText("QA Company Two (C0002)", { exact: false })).toBeVisible();
