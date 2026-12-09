@@ -34,3 +34,6 @@ body{padding:clamp(6px,1vw,14px)}
 .sidebar{border-radius:18px}
 .workspace{padding:clamp(16px,2vw,28px)}
 @media(max-width:760px){body{padding:0}.dashboard-shell,.dashboard-shell.sidebar-expanded{height:100dvh;padding:0;border-radius:0}.sidebar{border-radius:0}.workspace{padding:18px}}
+/* My Profile page: in-page tabs (same look as the admin module tabs) and the profile button as a link. */
+.account-tabs{display:flex;margin:14px 0 12px;gap:22px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;flex:0 0 auto}.account-tabs::-webkit-scrollbar{display:none}.account-tabs button{position:relative;padding:8px 2px 9px;color:var(--muted);border:0;background:transparent;font:inherit;font-size:.72rem;font-weight:800;white-space:nowrap;cursor:pointer}.account-tabs button.is-active{color:var(--navy)}.account-tabs button.is-active::after{position:absolute;height:3px;right:0;bottom:0;left:0;border-radius:3px 3px 0 0;background:var(--gold);content:""}
+a.profile-button{color:#fff;text-decoration:none}.profile-button.is-active .avatar{border-color:var(--gold)}

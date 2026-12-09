@@ -218,12 +218,12 @@
     else settingsButton.remove();
     if(document.body.dataset.workspace==="staff"){
       document.querySelector('.brand-title small').textContent='Staff ERP';
-      document.querySelector('#profile-button').setAttribute('aria-label','Open staff profile');
+      document.querySelector('#profile-button').setAttribute('aria-label','My Profile');
     }
     document.querySelector(".profile-copy strong").textContent=user.name;
     document.querySelector(".profile-copy small").textContent=user.role;
     document.querySelector(".avatar").textContent=user.name.split(/\s+/).map(n=>n[0]).slice(0,2).join("");
-    document.querySelector("#profile-button").onclick=()=>{const old=document.querySelector("#live-profile-popover");if(old){old.remove();return;}const pop=document.createElement("div");pop.id="live-profile-popover";pop.className="module-profile-popover";pop.innerHTML=document.body.dataset.workspace==='staff'?`<strong>${h(user.name)}</strong><span>${h(user.permission_role?.name||'Staff')}</span><a href="/UI-UX/staff/profile/index.html">My Profile</a><a href="/UI-UX/staff/access/index.html">My Access</a><a href="/UI-UX/staff/security/index.html">Security</a>`:`<strong>${h(user.name)}</strong><span>${h(user.username||user.email)}</span>${user.email?'<a href="/api/auth/google?link=1">Link Google</a>':''}`;app.append(pop);};
+    document.querySelector("#profile-button").onclick=document.body.dataset.workspace==='staff'?()=>location.assign('/UI-UX/staff/profile/index.html'):()=>{const old=document.querySelector("#live-profile-popover");if(old){old.remove();return;}const pop=document.createElement("div");pop.id="live-profile-popover";pop.className="module-profile-popover";pop.innerHTML=document.body.dataset.workspace==='staff'?`<strong>${h(user.name)}</strong><span>${h(user.permission_role?.name||'Staff')}</span><a href="/UI-UX/staff/profile/index.html">My Profile</a><a href="/UI-UX/staff/access/index.html">My Access</a><a href="/UI-UX/staff/security/index.html">Security</a>`:`<strong>${h(user.name)}</strong><span>${h(user.username||user.email)}</span>${user.email?'<a href="/api/auth/google?link=1">Link Google</a>':''}`;app.append(pop);};
     app.setAttribute("aria-busy", "false");
     document.querySelector("#live-menu").onclick = (e) => {
       const open = document
