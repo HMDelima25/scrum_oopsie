@@ -148,15 +148,34 @@ async function googleCallback(req, res) {
         const existing = check(
           await db
             .from("users")
-            .select("id")
+            .select("*")
             .eq("email", address)
             .maybeSingle(),
         );
-        if (existing)
-          throw new HttpError(
-            409,
-            "This email already has an account. Sign in with email/password, then use Link Google in your profile.",
+        if (existing) {
+          // Google verified this email, so it signs in the account that owns it.
+          const linked = check(
+            await db
+              .from("auth_identity")
+              .select("subject")
+              .eq("provider", "google")
+              .eq("user_id", existing.id)
+              .maybeSingle(),
           );
+          if (linked)
+            throw new HttpError(
+              409,
+              "This account is linked to a different Google account.",
+            );
+          if (!existing.is_deleted && existing.status === "approved")
+            check(
+              await db.rpc("hope_attach_identity", {
+                p_user: existing.id,
+                p_subject: identity.id,
+              }),
+            );
+          user = existing;
+        } else {
         user = check(
           await db
             .from("users")
@@ -178,6 +197,7 @@ async function googleCallback(req, res) {
             p_subject: identity.id,
           }),
         );
+        }
       }
     }
     delete req.session.oauthStorage;
