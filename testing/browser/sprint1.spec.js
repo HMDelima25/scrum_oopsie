@@ -1,6 +1,7 @@
 const { test, expect } = require("@playwright/test");
 const { password } = require("./fixtures");
 async function login(page, username) {
+  await page.context().clearCookies();
   await page.goto("/UI-UX/index.html");
   await page.locator("#email").fill(username);
   await page.locator("#password").fill(password);
@@ -309,6 +310,7 @@ test("S1-STAFF-TABS-01 broad Staff sees permission-bound dashboard and module ta
   const updated=await page.request.put(`/api/admin/roles/${role.id}`,{data:{name:role.name,description:role.description,status:"active",rights},headers:{"if-match":JSON.stringify(role.updated_at)}});
   expect(updated.ok()).toBeTruthy();
   await page.locator("#logout-button").click();
+  await expect(page).toHaveURL(/\/UI-UX\/index\.html/);
   await login(page,"qa-user");
   for(const tab of ["Overview","Operations","People","Finance"])await expect(page.getByRole("tab",{name:tab,exact:true})).toBeVisible();
   await page.getByRole("tab",{name:"People",exact:true}).click();
@@ -327,6 +329,7 @@ test("S1-STAFF-TABS-01 broad Staff sees permission-bound dashboard and module ta
 test("S1-STAFF-02 Staff profile menu reaches profile, access and security pages", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await login(page, "qa-user");
+  await expect(page.locator("#app")).toHaveAttribute("aria-busy", "false");
   await page.getByRole("button", { name: "Open staff profile", exact: true }).click();
   await expect(page.getByRole("link", { name: "My Profile", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "My Access", exact: true })).toBeVisible();

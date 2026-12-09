@@ -711,6 +711,9 @@
     grid-template-columns: 1fr;
     gap: 10px;
   }
+
+  .portal-nav {
+    gap: 18px;
   .portal-nav {
     gap: 18px;
     overflow-x: auto;

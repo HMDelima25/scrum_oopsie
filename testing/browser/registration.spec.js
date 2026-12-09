@@ -126,6 +126,8 @@ test('Approved customer waits for linking before reaching customer portal pages'
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
  await page.getByRole('link',{name:'Back to sales history'}).click();
  await expect(page).toHaveURL(/\/customer\/sales\.html$/);
+ await page.getByRole('link',{name:'My account'}).click();
+ await expect(page).toHaveURL(/\/customer\/account\.html$/);
  await page.getByRole('link',{name:'Balance & payments',exact:true}).click();
  await expect(page).toHaveURL(/\/customer\/payments\.html$/);
  await expect(page.locator('#customer-outstanding-balance')).toHaveText('$12.50');
