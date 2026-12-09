@@ -1,0 +1,1 @@
+Added validation for job history to remove any duplicates.
