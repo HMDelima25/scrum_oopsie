@@ -24,6 +24,7 @@ test("Customer linking is protected, validated, unique, and audited", async (t) 
     await db.pg.query(
       `INSERT INTO users(email,name,username,password_hash,role,status,account_type)
        VALUES
+         ('link-root@example.test','Link Root','link-root',$1,'superadmin','approved','employee'),
          ('link-admin@example.test','Link Admin','link-admin',$1,'admin','approved','employee'),
          ('link-user@example.test','Link User','link-user',$1,'user','approved','employee'),
          ('customer-one@example.test','Customer One','customer-one',$1,'user','approved','customer'),
@@ -36,7 +37,10 @@ test("Customer linking is protected, validated, unique, and audited", async (t) 
   const id = (email) => accounts.find((account) => account.email === email).id;
   await db.pg.query(
     `INSERT INTO customer(custno,custname,payterm)
-     VALUES ('C1001','Active Customer','30D'),('C1002','Inactive Customer','COD')`,
+     VALUES
+       ('C1001','Active Customer','30D'),
+       ('C1002','Inactive Customer','COD'),
+       ('C1003','Second Active Co','45D')`,
   );
   await db.pg.query("UPDATE customer SET is_deleted=true WHERE custno='C1002'");
 
@@ -61,12 +65,30 @@ test("Customer linking is protected, validated, unique, and audited", async (t) 
     });
     return { status: response.status, body: await response.json() };
   }
+  async function lookup(cookie, custno) {
+    const response = await fetch(
+      `${base}/api/admin/customer-records/${custno}`,
+      { headers: cookie ? { cookie } : {} },
+    );
+    return { status: response.status, body: await response.json() };
+  }
 
   const admin = await login("link-admin@example.test");
   assert.equal(admin.response.status, 200);
+  const accountList = await fetch(`${base}/api/admin/users?status=all`, {
+    headers: { cookie: admin.cookie },
+  }).then((response) => response.json());
+  const unlinkedAccount = accountList.data.find(
+    (account) => account.email === "customer-two@example.test",
+  );
+  assert.equal(unlinkedAccount.account_type, "customer");
+  assert.equal(unlinkedAccount.customer_custno, null);
+  assert.equal((await lookup(admin.cookie, "C1003")).body.data.custname, "Second Active Co");
+  assert.equal((await lookup(admin.cookie, "C1002")).status, 404);
   const linked = await link(admin.cookie, id("customer-one@example.test"), "C1001");
   assert.equal(linked.status, 200, JSON.stringify(linked.body));
   assert.equal(linked.body.data.customer_custno, "C1001");
+  assert.equal((await lookup(admin.cookie, "C1001")).status, 409);
   const linkedLogin = await login("customer-one@example.test");
   assert.equal(linkedLogin.response.status, 200);
   const linkedAuthData = (await linkedLogin.response.json()).data;
@@ -116,7 +138,9 @@ test("Customer linking is protected, validated, unique, and audited", async (t) 
 
   const employee = await login("link-user@example.test");
   assert.equal(employee.response.status, 200);
+  assert.equal((await lookup(employee.cookie, "C1001")).status, 403);
   assert.equal((await link(employee.cookie, id("customer-two@example.test"), "C1001")).status, 403);
+  assert.equal((await lookup("", "C1001")).status, 401);
   const unlinkedCustomer = await login("customer-two@example.test");
   const deniedPortal = await fetch(`${base}/customer/index.html`, {
     headers: { cookie: unlinkedCustomer.cookie },
@@ -141,4 +165,15 @@ test("Customer linking is protected, validated, unique, and audited", async (t) 
   });
   assert.equal(employeePortal.status, 302);
   assert.equal(employeePortal.headers.get("location"), "/UI-UX/modules/dashboard/index.html");
+
+  const root = await login("link-root@example.test");
+  assert.equal(root.response.status, 200);
+  const superadminLinked = await link(
+    root.cookie,
+    id("customer-two@example.test"),
+    "C1003",
+  );
+  assert.equal(superadminLinked.status, 200);
+  assert.equal(superadminLinked.body.data.customer_custno, "C1003");
+  assert.equal((await lookup(root.cookie, "C1003")).status, 409);
 });

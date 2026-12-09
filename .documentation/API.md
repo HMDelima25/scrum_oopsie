@@ -25,6 +25,8 @@ All administration routes require an authenticated Admin/Superadmin before route
 | Method/path                       | Input/result                                                                                                           |
 | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | GET /api/admin/users              | Up to 500 non-deleted user profiles; password/token material excluded                                                  |
+| GET /api/admin/customer-records/:custno | Looks up one active, unlinked customer record for verification before linking                                    |
+| POST /api/admin/users/:id/customer-link | `{custno}`; links an approved customer account to an active, unlinked customer record                             |
 | POST /api/admin/users             | `{name,email,role?}`; pending account without a password; role User or Admin (Superadmin only for Admin designation)   |
 | PUT /api/admin/users/:id          | `{name?,email?,role?,status?}`; Superadmin-only role assignment/approval                                               |
 | PATCH /api/admin/users/:id/status | `{status:"approved"\|"blocked"}`; Admin may unblock an existing blocked User but cannot approve a pending registration |
@@ -128,7 +130,7 @@ Operational lists and `/api/admin/users` accept `q`, `sort`, `direction=asc|desc
 - `POST /api/auth/resend-registration-code` sends a replacement code for that session's draft, with a 60-second email cooldown. Previous codes become invalid.
 - Codes expire after ten minutes, allow five attempts and can be used once. Drafts store only bcrypt passwords and HMAC code digests in a private, RLS-protected staging table. Consumed drafts have their password and code digests cleared.
 - Email sending uses the existing SMTP/Gmail HTTPS sender. Delivery failures return 503 and invalidate the draft; no pending account is created.
-- `POST /api/admin/users/:id/customer-link` accepts `{custno}` and is restricted to Admin/Superadmin sessions. It links only an approved customer account to an active, unlinked customer record; the database enforces one account per customer record and audits the account change.
+- `GET /api/admin/customer-records/:custno` is restricted to Admin/Superadmin sessions and returns only an active, unlinked customer record. `POST /api/admin/users/:id/customer-link` accepts `{custno}` and links only an approved customer account to that active, unlinked record; the database enforces one account per customer record and audits the account change.
 - Password sign-in and `GET /api/auth/me` return `account_type`, `customer_linked`, and `portal_status` (`not_applicable`, `approval_required`, `link_required`, `record_inactive`, or `ready`). Google sign-in establishes the same session and uses the same `/me` response.
 - Customer home and account pages are served only to approved customer accounts linked to an active customer record. Their routes are `/customer/index.html` and `/customer/account.html`; they remain separate from the internal Customers module.
 - `GET /api/customer/profile` returns only the authenticated customer’s linked active record. `PATCH /api/customer/profile` accepts `{address}` only; customer number, customer name, and payment terms remain read-only. Customer sessions cannot use shared internal ERP APIs or request another customer’s record by changing a route or query parameter. Address updates are audited.
