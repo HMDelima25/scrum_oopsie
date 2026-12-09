@@ -78,8 +78,11 @@ Most reads require the module view gate. Job history additionally requires `hr.j
 
 `GET /api/reports/:report` requires `reports.view` and the report's named right. Optional `from`, `to` and `top` filters apply to sales-based reports; `top` is bounded to 1–100 (default 10). Employee Job History requires `employee=empno` and supports effective-date bounds. Other report types ignore irrelevant date/Top N filters.
 
+`GET /api/reports/product-sales` is restricted to Admin and Superadmin accounts. Its optional `custno` filter selects an active customer/company. Product revenue and sale details use effective prices recorded for each sale date; current unit prices come separately from the active product-price view. Sale lines without a historical price are reported as missing and excluded from revenue totals.
+
 | Route suffix         | Right                   | Result                                                    |
 | -------------------- | ----------------------- | --------------------------------------------------------- |
+| product-sales        | Admin or Superadmin     | Product totals, sale-time prices, current prices, customers and salespeople |
 | top-customers        | reports.topCustomers    | Customer totals ranked by sales                           |
 | product-master-list  | reports.productMaster   | Active products and latest effective price                |
 | top-products         | reports.topProducts     | Product quantities and sales totals                       |
@@ -88,7 +91,7 @@ Most reads require the module view gate. Job history additionally requires `hr.j
 | employee-job-history | reports.empJobHistory   | Selected employee's dated job/department/salary history   |
 | top-sales            | reports.topSales        | Transaction totals, payments and balances                 |
 
-Reports return JSON; printing and PDF presentation are frontend responsibilities. Missing effective sale prices produce a clear calculation error rather than a misleading zero. No report fixtures are returned when business tables are empty.
+Reports return JSON; printing and PDF presentation are frontend responsibilities. Generic sales reports reject missing effective sale prices rather than returning misleading totals. The product-sales report surfaces unpriced lines explicitly. No report fixtures are returned when business tables are empty.
 
 ## Live Admin support
 
@@ -132,4 +135,7 @@ Operational lists and `/api/admin/users` accept `q`, `sort`, `direction=asc|desc
 - `GET /api/customer/sales?limit=50&offset=0` returns the authenticated customer’s active sales, totals, payments-to-date, and balance. `GET /api/customer/sales/:transno` returns that customer’s sale date, priced line items, totals, and active recorded payments. Another customer’s sale returns 404; the sales list is paginated with a maximum page size of 100.
 - Customer portal routes `/customer/sales.html` and `/customer/sale.html` show the customer’s sales history and individual sale details. Sales history includes a clear empty state when no sales have been recorded.
 - Before deploying this code, apply `database/migrations/20261110001900_registration_email_verification.sql`, `database/migrations/20261122002000_customer_outstanding_balance.sql`, `database/migrations/20261201002100_customer_account_identity.sql`, `database/migrations/20261201002200_customer_registration_permissions.sql`, `database/migrations/20261201002300_customer_account_linking.sql`, and `database/migrations/20261201002400_customer_portal_profile.sql` to an existing database; do not replay already-applied base migrations. Render Free requires the Gmail HTTPS sender authorization to be completed; SMTP is blocked there. Registration is unavailable until real email delivery is configured.
+- `GET /api/customer/balance` returns the linked customer’s outstanding balance from the existing `customer_balance` calculation. `GET /api/customer/payments?limit=50&offset=0` returns paginated active payment records for that customer’s active sales. Both derive scope from the authenticated account; a client-provided customer number cannot select another account.
+- Customer portal routes `/customer/sales.html`, `/customer/sale.html`, and `/customer/payments.html` show the customer’s sales history, sale details, outstanding balance, and recorded payment history. Sales and payment histories include appropriate empty states.
+- Before deploying this code, apply `database/migrations/20261110001900_registration_email_verification.sql`, `database/migrations/20261122002000_customer_outstanding_balance.sql`, `database/migrations/20261201002100_customer_account_identity.sql`, `database/migrations/20261201002200_customer_registration_permissions.sql`, `database/migrations/20261201002300_customer_account_linking.sql`, `database/migrations/20261201002400_customer_portal_profile.sql`, and `database/migrations/20261208002600_customer_payment_history.sql` to an existing database; do not replay already-applied base migrations. Render Free requires the Gmail HTTPS sender authorization to be completed; SMTP is blocked there. Registration is unavailable until real email delivery is configured.
 - Google sign-in already requires a server-verified Google email and continues to require application approval.

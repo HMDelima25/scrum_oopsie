@@ -635,6 +635,48 @@
   color: var(--gold);
 }
 
+.portal-balance-summary {
+  align-items: center;
+}
+
+.portal-balance-content {
+  min-width: 0;
+}
+
+.portal-card .portal-balance-amount {
+  margin: 0;
+  color: var(--ocean-dark);
+  font: 800 clamp(1.7rem, 5vw, 2.45rem) / 1.15 "Manrope", sans-serif;
+  letter-spacing: -0.035em;
+}
+
+.portal-card .portal-recorded-note {
+  max-width: 560px;
+  margin-top: 8px;
+}
+
+.portal-payment-history {
+  margin-top: 18px;
+}
+
+.portal-payment-sale-link {
+  color: var(--ocean-dark);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.portal-payment-sale-link:hover,
+.portal-payment-sale-link:focus-visible {
+  text-decoration: underline;
+}
+
+.portal-recorded-footnote {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.55;
+}
+
 @media (max-width: 520px) {
   .portal-shell {
     min-height: 100vh;
@@ -672,6 +714,9 @@
 
   .portal-nav {
     gap: 18px;
+  .portal-nav {
+    gap: 18px;
+    overflow-x: auto;
   }
 
   .portal-sale-row {

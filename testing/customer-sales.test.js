@@ -32,6 +32,18 @@ test("Customer sales history and details are scoped to the signed-in customer", 
       ('OR990001','2026-04-05',10,'TR990001'),
       ('OR990002','2026-04-06',5,'TR990001'),
       ('OR990003','2026-04-07',10,'TR990002');
+      ('TR990002','2026-04-02','CS102','CS001'),
+      ('TR990003','2026-04-03','CS102','CS001');
+    INSERT INTO salesdetail(transno,prodcode,quantity) VALUES
+      ('TR990001','CS001A',2),
+      ('TR990001','CS001B',3),
+      ('TR990002','CS001A',1),
+      ('TR990003','CS001A',1);
+    INSERT INTO payment(orno,paydate,amount,transno) VALUES
+      ('OR990001','2026-04-05',10,'TR990001'),
+      ('OR990002','2026-04-06',5,'TR990001'),
+      ('OR990003','2026-04-07',10,'TR990002'),
+      ('OR990004','2026-04-08',2,'TR990003');
     UPDATE payment SET is_deleted=true WHERE orno IN ('OR990002','OR990003');
     UPDATE salesdetail SET is_deleted=true WHERE transno='TR990002';
     UPDATE sales SET is_deleted=true WHERE transno='TR990002';
@@ -94,6 +106,47 @@ test("Customer sales history and details are scoped to the signed-in customer", 
   assert.equal(Number(history.body.data[0].paid), 10);
   assert.equal(Number(history.body.data[0].balance), 25);
 
+  const balance = await request(customerOne.cookie, "/api/customer/balance");
+  assert.equal(balance.status, 200);
+  assert.equal(Number(balance.body.data.outstanding_balance), 25);
+  const emptyBalance = await request(emptyCustomer.cookie, "/api/customer/balance");
+  assert.equal(Number(emptyBalance.body.data.outstanding_balance), 0);
+
+  const paymentHistory = await request(
+    customerOne.cookie,
+    "/api/customer/payments",
+  );
+  assert.equal(paymentHistory.status, 200, JSON.stringify(paymentHistory.body));
+  assert.equal(paymentHistory.body.count, 1);
+  assert.deepEqual(
+    paymentHistory.body.data.map((payment) => ({
+      orno: payment.orno,
+      transno: payment.transno,
+      amount: Number(payment.amount),
+    })),
+    [{ orno: "OR990001", transno: "TR990001", amount: 10 }],
+  );
+  const otherCustomerPayments = await request(
+    customerTwo.cookie,
+    "/api/customer/payments",
+  );
+  assert.equal(otherCustomerPayments.body.count, 1);
+  assert.equal(otherCustomerPayments.body.data[0].orno, "OR990004");
+  assert.equal(
+    Number(
+      (
+        await request(customerTwo.cookie, "/api/customer/balance")
+      ).body.data.outstanding_balance,
+    ),
+    8,
+  );
+  const emptyPayments = await request(
+    emptyCustomer.cookie,
+    "/api/customer/payments",
+  );
+  assert.equal(emptyPayments.body.count, 0);
+  assert.deepEqual(emptyPayments.body.data, []);
+
   const detail = await request(
     customerOne.cookie,
     "/api/customer/sales/TR990001",
@@ -146,6 +199,11 @@ test("Customer sales history and details are scoped to the signed-in customer", 
     403,
   );
   assert.equal(
+    (await request(customerOne.cookie, "/api/customer/payments?custno=CS102"))
+      .status,
+    403,
+  );
+  assert.equal(
     (await request(customerOne.cookie, "/api/customer/sales?limit=101")).status,
     400,
   );
@@ -154,5 +212,8 @@ test("Customer sales history and details are scoped to the signed-in customer", 
     400,
   );
   assert.equal((await request(employee.cookie, "/api/customer/sales")).status, 403);
+  assert.equal((await request(employee.cookie, "/api/customer/payments")).status, 403);
+  assert.equal((await request(null, "/api/customer/balance")).status, 401);
+  assert.equal((await request(null, "/api/customer/payments")).status, 401);
   assert.equal((await request(null, "/api/customer/sales")).status, 401);
 });

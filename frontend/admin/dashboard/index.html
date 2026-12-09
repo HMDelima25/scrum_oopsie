@@ -6,6 +6,7 @@
     <meta name="description" content="HOPE, Inc. ERP administrator dashboard" />
     <title>Admin Dashboard | HOPE, Inc.</title>
     <link rel="stylesheet" href="/frontend/admin/ui/dashboard.css?v=20261021-20" />
+    <link rel="stylesheet" href="/frontend/admin/ui/product-sales.css" />
   <link rel="stylesheet" href="/frontend/shared/navigation/navigation.css"></head>
   <body data-workspace="admin">
     <a class="skip-link" href="#dashboard-content">Skip to dashboard</a>
@@ -102,6 +103,7 @@
             <header class="panel-header"><div><p class="eyebrow">Recent records</p><h2>Latest activity</h2></div><button class="text-button" id="view-all" type="button">View all</button></header>
             <div class="table-wrap"><table><thead><tr><th>Record</th><th>Module</th><th>Owner</th><th>Status</th><th>Source date</th></tr></thead><tbody id="activity-body"></tbody></table></div>
           </article>
+          <article class="panel product-sales-report-panel" data-product-sales-report data-area="operations"></article>
         </section>
 
         <section class="dashboard-view insight-view" data-view="operations" hidden aria-label="Operations dashboard">
@@ -148,6 +150,6 @@
     </main>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <div class="profile-popover" id="profile-popover" hidden><strong>Admin</strong><span>Administrator workspace</span><small>HOPE, Inc. ERP</small></div>
-    <script src="/frontend/shared/filters/table-groups.js"></script><script src="/frontend/shared/navigation/navigation.js"></script><script src="/frontend/admin/dashboard/dashboard-live.js"></script>
+    <script src="/frontend/shared/filters/table-groups.js"></script><script src="/frontend/shared/navigation/navigation.js"></script><script src="/frontend/admin/dashboard/dashboard-live.js"></script><script src="/frontend/admin/ui/product-sales.js"></script>
   </body>
 </html>

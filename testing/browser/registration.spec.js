@@ -106,6 +106,11 @@ test('Approved customer waits for linking before reaching customer portal pages'
  await expect(page).toHaveURL(/\/customer\/sales\.html$/);
  await expect(page.locator('#sales-empty')).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
+ await page.getByRole('link',{name:'Balance & payments',exact:true}).click();
+ await expect(page).toHaveURL(/\/customer\/payments\.html$/);
+ await expect(page.locator('#customer-outstanding-balance')).toHaveText('$0.00');
+ await expect(page.locator('#payments-empty')).toBeVisible();
+ await page.getByRole('link',{name:'Sales history',exact:true}).click();
  expect((await request.post('/_test/seed-customer-sale',{data:{email:'linking@example.test'}})).status()).toBe(200);
  await page.reload();
  await expect(page.locator('.portal-sale-row')).toContainText('TR880001');
@@ -123,6 +128,16 @@ test('Approved customer waits for linking before reaching customer portal pages'
  await expect(page).toHaveURL(/\/customer\/sales\.html$/);
  await page.getByRole('link',{name:'My account'}).click();
  await expect(page).toHaveURL(/\/customer\/account\.html$/);
+ await page.getByRole('link',{name:'Balance & payments',exact:true}).click();
+ await expect(page).toHaveURL(/\/customer\/payments\.html$/);
+ await expect(page.locator('#customer-outstanding-balance')).toHaveText('$12.50');
+ await expect(page.locator('#customer-payments')).toContainText('OR880001');
+ await expect(page.locator('#customer-payments')).toContainText('TR880001');
+ await expect(page.locator('.portal-recorded-note')).toContainText('not estimated in your browser');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
+ await page.getByRole('link',{name:'My account'}).click();
+ await expect(page).toHaveURL(/\/customer\/account\.html$/);
+ await expect(page.locator('#account-name')).toHaveText('Link Pending');
  await expect(page.locator('#profile-customer-name')).toHaveText('Browser Customer');
  await expect(page.locator('.portal-nav a[aria-current="page"]')).toHaveText('My account');
  await expect(page.locator('#profile-address')).toHaveValue('');

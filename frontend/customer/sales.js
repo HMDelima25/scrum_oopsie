@@ -1,6 +1,7 @@
 (() => {
   const shell = document.querySelector(".portal-shell");
   if (!["sales", "sale"].includes(shell.dataset.portalPage)) return;
+  if (!["sales", "sale", "payments"].includes(shell.dataset.portalPage)) return;
 
   const message = document.querySelector("#portal-message");
   const money = new Intl.NumberFormat("en-US", {
@@ -132,6 +133,84 @@
     return row;
   }
 
+  function renderCustomerPayment(payment) {
+    const row = document.createElement("tr");
+    const saleLink = element("a", "portal-payment-sale-link", payment.transno);
+    saleLink.href = `/customer/sale.html?transno=${encodeURIComponent(payment.transno)}`;
+    const saleCell = document.createElement("td");
+    saleCell.append(saleLink);
+    row.append(
+      element("td", "", payment.orno),
+      saleCell,
+      element("td", "", date(payment.paydate)),
+      element("td", "", amount(payment.amount)),
+    );
+    return row;
+  }
+
+  async function loadCustomerPayments() {
+    const balanceLoading = document.querySelector("#balance-loading");
+    const historyLoading = document.querySelector("#payments-loading");
+    const balanceAmount = document.querySelector("#customer-outstanding-balance");
+    const list = document.querySelector("#customer-payments");
+    const empty = document.querySelector("#payments-empty");
+    const table = document.querySelector("#payments-table-wrap");
+    const count = document.querySelector("#customer-payments-count");
+    const more = document.querySelector("#customer-payments-load-more");
+    const limit = 50;
+    let offset = 0;
+    let totalCount = 0;
+
+    async function loadPage(append) {
+      historyLoading.hidden = false;
+      historyLoading.textContent = append
+        ? "Loading more payments…"
+        : "Loading your recorded payments…";
+      more.disabled = true;
+      try {
+        const result = await getData(
+          `/api/customer/payments?limit=${limit}&offset=${offset}`,
+        );
+        if (!result) return;
+        totalCount = result.count;
+        offset += result.data.length;
+        count.textContent = `${totalCount} ${totalCount === 1 ? "payment" : "payments"}`;
+        empty.hidden = totalCount !== 0;
+        table.hidden = totalCount === 0;
+        if (!append) list.replaceChildren();
+        for (const payment of result.data)
+          list.append(renderCustomerPayment(payment));
+        more.hidden = offset >= totalCount;
+      } finally {
+        historyLoading.hidden = true;
+        more.disabled = false;
+      }
+    }
+
+    more.addEventListener("click", async () => {
+      message.textContent = "";
+      try {
+        await loadPage(true);
+      } catch (error) {
+        message.textContent = error.message;
+      }
+    });
+
+    let balanceLoaded = false;
+    try {
+      const result = await getData("/api/customer/balance");
+      if (!result) return;
+      balanceAmount.textContent = amount(result.data.outstanding_balance);
+      balanceLoaded = true;
+      await loadPage(false);
+    } catch (error) {
+      if (!balanceLoaded) balanceAmount.textContent = "Unavailable";
+      throw error;
+    } finally {
+      balanceLoading.hidden = true;
+    }
+  }
+
   async function loadSale() {
     const loading = document.querySelector("#sale-loading");
     const details = document.querySelector("#sale-details");
@@ -164,5 +243,20 @@
     message.textContent = error.message;
     const loading = document.querySelector("#sales-loading, #sale-loading");
     if (loading) loading.hidden = true;
+  const load =
+    shell.dataset.portalPage === "sales"
+      ? loadSales
+      : shell.dataset.portalPage === "payments"
+        ? loadCustomerPayments
+        : loadSale;
+  load().catch((error) => {
+    message.textContent = error.message;
+    document
+      .querySelectorAll(
+        "#sales-loading, #sale-loading, #payments-loading, #balance-loading",
+      )
+      .forEach((loading) => {
+        loading.hidden = true;
+      });
   });
 })();
