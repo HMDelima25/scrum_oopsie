@@ -61,10 +61,28 @@ test("Admin product sales report shows sale-time prices, current prices, custome
     await report.evaluate((element) => element.scrollWidth <= element.clientWidth + 1),
   ).toBeTruthy();
 
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.context().clearCookies();
+  await login(page, "qa-root");
+  await page.waitForURL(/dashboard/);
   await page.goto("/frontend/admin/sales/index.html");
-  const salesPageReport = page.locator("[data-product-sales-report]");
-  await expect(
-    salesPageReport.getByRole("heading", { name: "Sales by product", exact: true }),
-  ).toBeVisible();
-  await expect(salesPageReport.locator('tr[data-product-code="QAPROD"]')).toBeVisible();
+  const salesPageReport = page.locator('[data-product-sales-report="compact"]');
+  const net = salesPageReport.locator(".product-sales-net-total");
+  await expect(net).toHaveText("$40.00");
+  await expect(salesPageReport.locator(".product-sales-net-note")).toHaveText("3 saved sales transactions");
+  await expect(salesPageReport.getByRole("listitem", { name: "QA Price History Item: $35.00" })).toBeVisible();
+  // Order on the page: tabs, graph, then the table.
+  const order = await page.evaluate(() => {
+    const top = (selector) => document.querySelector(selector).getBoundingClientRect().top;
+    return [top("#live-tabs"), top("[data-product-sales-report]"), top(".records-panel")];
+  });
+  expect(order[0] < order[1] && order[1] < order[2]).toBeTruthy();
+
+  // Searching the table updates the net sales and the bars.
+  await page.locator("#live-search").fill("QASALE02");
+  await expect(net).toHaveText("$15.00");
+  await expect(salesPageReport.locator(".product-sales-net-note")).toHaveText("1 saved sales transaction");
+  await expect(salesPageReport.getByRole("listitem", { name: "QA Price History Item: $15.00" })).toBeVisible();
+  await expect(salesPageReport.getByRole("listitem", { name: /QA Other Product/ })).toHaveCount(0);
+  await page.screenshot({ path: "test-results/sales-compact-graph.png" });
 });
