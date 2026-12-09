@@ -358,23 +358,30 @@ test("S1-STAFF-TABS-01 broad Staff sees permission-bound dashboard and module ta
   await page.goto("/UI-UX/staff/modules/reports/index.html");
   await expect(page.locator('#live-reports [name="report"] option')).toHaveCount(7);
 });
-test("S1-STAFF-02 Staff profile menu reaches profile, access and security pages", async ({ page }) => {
+test("S1-STAFF-02 Staff profile button opens My Profile with account, access and security tabs", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await login(page, "qa-user");
   await expect(page.locator("#app")).toHaveAttribute("aria-busy", "false");
-  await page.getByRole("button", { name: "Open staff profile", exact: true }).click();
-  await expect(page.getByRole("link", { name: "My Profile", exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "My Access", exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Security", exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "My Access", exact: true }).click();
-  await expect(page).toHaveURL(/staff\/access/);
-  await expect(page.getByRole("heading", { name: "My Access", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "My Profile", exact: true }).click();
+  await expect(page).toHaveURL(/staff\/profile/);
+  await expect(page.getByRole("heading", { name: "My Profile", exact: true })).toBeVisible();
+  const tabs = page.getByRole("tablist", { name: "My Profile" });
+  await expect(tabs.getByRole("tab")).toHaveText(["My account", "Access", "Security"]);
+  await expect(tabs.getByRole("tab", { name: "My account" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("heading", { name: "Profile details", exact: true })).toBeVisible();
+  // The sidebar only lists pages the role grants; account pages are not in it.
+  const sidebar = page.getByRole("complementary", { name: "Staff navigation" });
+  for (const name of ["My Access", "Security", "Products"]) await expect(sidebar.getByRole("link", { name, exact: true })).toHaveCount(0);
+  await expect(sidebar.getByRole("link", { name: "Customers", exact: true })).toHaveCount(1);
+  await tabs.getByRole("tab", { name: "Access" }).click();
+  await expect(page).toHaveURL(/staff\/profile\/index\.html\?tab=access/);
   await expect(page.getByRole("heading", { name: "Customer Staff", exact: true })).toBeVisible();
   await expect(page.getByText("Customers", { exact: true }).last()).toBeVisible();
   await expect(page.getByText(/products\.view/i)).toHaveCount(0);
-  await page.getByRole("button", { name: "Open navigation", exact: true }).click();
-  await page.getByRole("link", { name: "Security", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Security", exact: true })).toBeVisible();
+  await tabs.getByRole("tab", { name: "Security" }).click();
+  await expect(page.getByRole("heading", { name: "Password and sign-in", exact: true })).toBeVisible();
+  await page.goto("/UI-UX/staff/access/index.html");
+  await expect(page.getByRole("tab", { name: "Access" })).toHaveAttribute("aria-selected", "true");
 });
 test("S1-SMOKE-02 mobile login keeps the collapsible sidebar and opens Customers", async ({
   page,
@@ -423,7 +430,8 @@ test("S1-USER-02 base User reaches separate account-only pages", async ({
   await login(page, "qa-basic");
   await expect(page).toHaveURL(/user\/dashboard/);
   const sidebar=page.getByRole("complementary",{name:"User account navigation"});
-  for(const tab of ["Dashboard","My Profile","My Access","Security"])await expect(sidebar.getByRole("link",{name:tab,exact:true})).toBeVisible();
+  await expect(sidebar.locator(".sidebar-nav a")).toHaveText(["Dashboard"]);
+  for(const tab of ["My Access","Security"])await expect(sidebar.getByRole("link",{name:tab,exact:true})).toHaveCount(0);
   await expect(page.getByRole("navigation",{name:"Account sections"})).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Welcome back, qa-basic.", exact: true })).toBeVisible();
   await expect(page.locator(".profile-copy strong")).toHaveText("qa-basic");
@@ -435,6 +443,12 @@ test("S1-USER-02 base User reaches separate account-only pages", async ({
   await expect(page.locator('.user-metrics strong')).toHaveText(["$0","$0","0","0"]);
   await expect(page.getByRole("link", { name: "Customers" })).toHaveCount(0);
   expect((await page.request.get("/api/customers")).status()).toBe(403);
+  await sidebar.getByRole("link", { name: "My Profile", exact: true }).click();
+  await expect(page).toHaveURL(/user\/profile/);
+  const tabs = page.getByRole("tablist", { name: "My Profile" });
+  await expect(tabs.getByRole("tab")).toHaveText(["My account", "Access", "Security"]);
+  await tabs.getByRole("tab", { name: "Security" }).click();
+  await expect(page.getByRole("heading", { name: "Password and sign-in", exact: true })).toBeVisible();
 });
 
 test("S1-UM-03 Admin edits an approved User without a fresh approval", async ({
