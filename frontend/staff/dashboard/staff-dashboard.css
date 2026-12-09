@@ -1,0 +1,38 @@
+.quick-action {
+  text-decoration: none;
+}
+
+.quick-panel > p {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+#payment-chart > .subtitle {
+  align-self: center;
+  grid-column: 1 / -1;
+  text-align: center;
+}
+
+.staff-notifications {
+  position: fixed;
+  z-index: 60;
+  top: 92px;
+  right: clamp(24px, 5vw, 84px);
+  width: min(330px, calc(100vw - 32px));
+}
+
+.staff-notifications div > p {
+  margin: 10px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+/* Sections the role cannot view stay in place with a no-permission notice. */
+.is-locked{color:var(--muted)!important;background:rgba(255,255,255,.6)!important;border:1px dashed rgba(7,62,87,.18)!important;box-shadow:none!important}
+.is-locked::before,.is-locked::after{display:none!important}
+.locked-section{display:grid;min-height:120px;height:100%;padding:18px;place-content:center;justify-items:center;gap:6px;text-align:center}
+.locked-section svg{width:22px;fill:currentColor;opacity:.6}
+.locked-section strong{color:var(--ink);font-size:.85rem}
+.locked-section p{margin:0;font-size:.74rem}

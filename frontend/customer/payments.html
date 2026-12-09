@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="description" content="Your recorded balance and payments" />
+    <title>Balance &amp; Payments | HOPE, Inc.</title>
+    <link rel="stylesheet" href="/frontend/admin/ui/dashboard.css" />
+    <link rel="stylesheet" href="/frontend/customer/portal.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#portal-content">Skip to balance and payments</a>
+    <main class="portal-shell" id="portal-content" data-portal-page="payments" aria-busy="true">
+      <header class="portal-header">
+        <a class="portal-brand" href="/customer/index.html" aria-label="HOPE, Inc. customer portal">
+          <span class="brand-symbol" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span><strong>HOPE, Inc.</strong><small>Customer portal</small></span>
+        </a>
+        <nav class="portal-nav" aria-label="Customer navigation">
+          <a href="/customer/index.html">Home</a>
+          <a href="/customer/account.html">My account</a>
+          <a href="/customer/sales.html">Sales history</a>
+          <a href="/customer/payments.html" aria-current="page">Balance &amp; payments</a>
+        </nav>
+        <button class="portal-signout" id="portal-signout" type="button">Sign out</button>
+      </header>
+      <section class="portal-welcome portal-sale-welcome" aria-labelledby="portal-title">
+        <p class="eyebrow">Customer account</p>
+        <h1 id="portal-title">Balance &amp; payments</h1>
+        <p class="portal-subtitle">Review your outstanding balance and recorded payment activity.</p>
+      </section>
+      <section class="portal-card portal-balance-summary" aria-labelledby="customer-outstanding-balance">
+        <div class="portal-card-icon" aria-hidden="true">$</div>
+        <div class="portal-balance-content">
+          <p class="eyebrow">Outstanding balance</p>
+          <h2 id="customer-outstanding-balance" class="portal-balance-amount" aria-live="polite">Loading…</h2>
+          <p class="portal-recorded-note">
+            This amount is provided by HOPE’s recorded sales and payments. It is not estimated in your browser.
+          </p>
+        </div>
+      </section>
+      <p id="balance-loading" class="portal-inline-status" role="status">Loading your recorded balance…</p>
+      <section class="portal-sales-section portal-payment-history" aria-labelledby="payments-heading">
+        <div class="portal-section-heading">
+          <div>
+            <p class="eyebrow">Recorded transactions</p>
+            <h2 id="payments-heading">Payment history</h2>
+          </div>
+          <span id="customer-payments-count" class="portal-count" aria-live="polite"></span>
+        </div>
+        <p id="payments-loading" class="portal-inline-status" role="status">Loading your recorded payments…</p>
+        <div id="payments-empty" class="portal-empty-state" hidden>
+          <span class="portal-empty-icon" aria-hidden="true">↗</span>
+          <h3>No payments recorded</h3>
+          <p>Payments will appear here after they have been recorded by HOPE.</p>
+        </div>
+        <div class="portal-table-wrap" id="payments-table-wrap" hidden>
+          <table class="portal-sales-table">
+            <thead>
+              <tr>
+                <th scope="col">Receipt</th>
+                <th scope="col">Sale</th>
+                <th scope="col">Payment date</th>
+                <th scope="col">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="customer-payments"></tbody>
+          </table>
+        </div>
+        <button id="customer-payments-load-more" class="portal-load-more" type="button" hidden>
+          Load more payments
+        </button>
+      </section>
+      <p class="portal-recorded-footnote">
+        Payment history includes active receipts recorded for your linked customer account.
+      </p>
+      <p class="portal-message" id="portal-message" role="alert"></p>
+      <footer class="portal-footer">HOPE, Inc. <span aria-hidden="true">·</span> Customer services</footer>
+    </main>
+    <script src="/frontend/shared/api/auth.js"></script>
+    <script src="/frontend/customer/portal.js"></script>
+    <script src="/frontend/customer/sales.js"></script>
+  </body>
+</html>

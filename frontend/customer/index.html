@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="description" content="Your HOPE, Inc. customer portal" />
+    <title>Customer Portal | HOPE, Inc.</title>
+    <link rel="stylesheet" href="/frontend/admin/ui/dashboard.css" />
+    <link rel="stylesheet" href="/frontend/customer/portal.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#portal-content">Skip to customer portal</a>
+    <main class="portal-shell" id="portal-content" data-portal-page="home" aria-busy="true">
+      <header class="portal-header">
+        <a class="portal-brand" href="/customer/index.html" aria-label="HOPE, Inc. customer portal">
+          <span class="brand-symbol" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span><strong>HOPE, Inc.</strong><small>Customer portal</small></span>
+        </a>
+        <nav class="portal-nav" aria-label="Customer navigation">
+          <a href="/customer/index.html" aria-current="page">Home</a>
+          <a href="/customer/account.html">My account</a>
+          <a href="/customer/sales.html">Sales history</a>
+          <a href="/customer/payments.html">Balance &amp; payments</a>
+        </nav>
+        <button class="portal-signout" id="portal-signout" type="button">Sign out</button>
+      </header>
+      <section class="portal-welcome" aria-labelledby="portal-title">
+        <p class="eyebrow">Customer workspace</p>
+        <h1 id="portal-title">Welcome<span id="portal-name"></span>.</h1>
+        <p class="portal-subtitle">Your dedicated HOPE, Inc. customer workspace.</p>
+      </section>
+      <section class="portal-card" aria-labelledby="account-title">
+        <div class="portal-card-icon" aria-hidden="true">◎</div>
+        <div>
+          <p class="eyebrow">Account status</p>
+          <h2 id="account-title">Checking your customer account</h2>
+          <p id="portal-status" role="status" aria-live="polite">Please wait while we confirm your account.</p>
+        </div>
+      </section>
+      <a class="portal-shortcut" href="/customer/account.html">
+        <span class="portal-shortcut-icon" aria-hidden="true">→</span>
+        <span><strong>Review your account</strong><small>View your customer account details</small></span>
+        <span class="portal-shortcut-arrow" aria-hidden="true">›</span>
+      </a>
+      <a class="portal-shortcut" href="/customer/sales.html">
+        <span class="portal-shortcut-icon" aria-hidden="true">$</span>
+        <span><strong>View sales history</strong><small>Review your transactions and recorded payments</small></span>
+        <span class="portal-shortcut-arrow" aria-hidden="true">›</span>
+      </a>
+      <a class="portal-shortcut" href="/customer/payments.html">
+        <span class="portal-shortcut-icon" aria-hidden="true">◎</span>
+        <span><strong>Balance &amp; payments</strong><small>Check your recorded outstanding balance and payment history</small></span>
+        <span class="portal-shortcut-arrow" aria-hidden="true">›</span>
+      </a>
+      <p class="portal-message" id="portal-message" role="alert"></p>
+      <footer class="portal-footer">HOPE, Inc. <span aria-hidden="true">·</span> Customer services</footer>
+    </main>
+    <script src="/frontend/shared/api/auth.js"></script>
+    <script src="/frontend/customer/portal.js"></script>
+  </body>
+</html>

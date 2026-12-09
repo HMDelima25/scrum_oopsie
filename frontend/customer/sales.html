@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="description" content="Your HOPE, Inc. sales history" />
+    <title>Sales History | HOPE, Inc.</title>
+    <link rel="stylesheet" href="/frontend/admin/ui/dashboard.css" />
+    <link rel="stylesheet" href="/frontend/customer/portal.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#portal-content">Skip to sales history</a>
+    <main class="portal-shell" id="portal-content" data-portal-page="sales" aria-busy="true">
+      <header class="portal-header">
+        <a class="portal-brand" href="/customer/index.html" aria-label="HOPE, Inc. customer portal">
+          <span class="brand-symbol" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span><strong>HOPE, Inc.</strong><small>Customer portal</small></span>
+        </a>
+        <nav class="portal-nav" aria-label="Customer navigation">
+          <a href="/customer/index.html">Home</a>
+          <a href="/customer/account.html">My account</a>
+          <a href="/customer/sales.html" aria-current="page">Sales history</a>
+          <a href="/customer/payments.html">Balance &amp; payments</a>
+        </nav>
+        <button class="portal-signout" id="portal-signout" type="button">Sign out</button>
+      </header>
+      <section class="portal-welcome" aria-labelledby="portal-title">
+        <p class="eyebrow">Customer workspace</p>
+        <h1 id="portal-title">Sales history</h1>
+        <p class="portal-subtitle">Your sales transactions and current payment balances.</p>
+      </section>
+      <section class="portal-sales-section" aria-labelledby="sales-heading">
+        <div class="portal-section-heading">
+          <div>
+            <p class="eyebrow">Your transactions</p>
+            <h2 id="sales-heading">Recent sales</h2>
+          </div>
+          <span id="sales-count" class="portal-count" aria-live="polite"></span>
+        </div>
+        <p id="sales-loading" class="portal-inline-status" role="status">Loading your sales…</p>
+        <div id="sales-empty" class="portal-empty-state" hidden>
+          <span class="portal-empty-icon" aria-hidden="true">↗</span>
+          <h3>No sales yet</h3>
+          <p>When a sale is recorded for your account, it will appear here.</p>
+        </div>
+        <div id="sales-list" class="portal-sales-list" aria-live="polite"></div>
+        <button id="sales-load-more" class="portal-load-more" type="button" hidden>Load more sales</button>
+      </section>
+      <p class="portal-message" id="portal-message" role="alert"></p>
+      <footer class="portal-footer">HOPE, Inc. <span aria-hidden="true">·</span> Customer services</footer>
+    </main>
+    <script src="/frontend/shared/api/auth.js"></script>
+    <script src="/frontend/customer/portal.js"></script>
+    <script src="/frontend/customer/sales.js"></script>
+  </body>
+</html>
