@@ -14,6 +14,7 @@
       maximumFractionDigits: 2,
     });
   const date = (value) => String(value || "").slice(0, 10) || "Date not recorded";
+  const reportData = new WeakMap();
   let refreshTimer;
   let activeRequest;
 
@@ -21,7 +22,10 @@
     return `
       <header class="panel-header product-sales-heading">
         <div><p class="eyebrow">Product performance</p><h2>Sales by product</h2></div>
-        <label class="product-sales-filter"><span>Customer/company</span><select aria-label="Filter by company"><option value="">All companies</option></select></label>
+        <div class="product-sales-controls">
+          <label class="product-sales-search"><span>Search products</span><input type="search" aria-label="Search products by name or code" placeholder="Product name or code"></label>
+          <label class="product-sales-filter"><span>Customer/company</span><select aria-label="Filter by company"><option value="">All companies</option></select></label>
+        </div>
       </header>
       <p class="product-sales-note">Recorded sales value uses the effective price on each sale date. Current unit price is shown separately.</p>
       <p class="product-sales-status" role="status" aria-live="polite">Loading product sales…</p>
@@ -62,11 +66,19 @@
     const content = root.querySelector(".product-sales-content");
     const empty = root.querySelector(".product-sales-empty");
     const missing = root.querySelector(".product-sales-missing");
+    const expandSales = Boolean(
+      root.querySelector(".product-sales-search input").value.trim(),
+    );
     if (!products.length) {
       content.hidden = true;
-      empty.textContent = root.querySelector("select").value
-        ? "No recorded sales for this company yet."
-        : "No product sales have been recorded yet.";
+      const searchTerm = root.querySelector(".product-sales-search input").value.trim();
+      const allProducts = reportData.get(root)?.products || [];
+      empty.textContent =
+        searchTerm && allProducts.length
+          ? `No products match "${searchTerm}". Search by product name or code.`
+          : root.querySelector("select").value
+            ? "No recorded sales for this company yet."
+            : "No product sales have been recorded yet.";
       empty.hidden = false;
       return;
     }
@@ -109,7 +121,7 @@
             : `View ${product.transaction_count} recorded sales`;
         return `<tr class="product-sales-summary-row" data-product-code="${escapeHtml(product.prodcode)}">
           <td><div class="product-sales-product"><strong>${escapeHtml(product.description)}</strong><small>${escapeHtml(product.prodcode)}${product.unit ? ` · ${escapeHtml(product.unit)}` : ""}</small>
-            <details class="product-sales-details"><summary>${summary}</summary><ul class="product-sales-records">${records}</ul></details>
+            <details class="product-sales-details"${expandSales ? " open" : ""}><summary>${summary}</summary><ul class="product-sales-records">${records}</ul></details>
           </div></td>
           <td>${escapeHtml(String(product.units_sold))}</td>
           <td>${escapeHtml(String(product.transaction_count))}</td>
@@ -129,11 +141,32 @@
       : "";
   }
 
+  function renderSearchResults(root) {
+    const searchTerm = root
+      .querySelector(".product-sales-search input")
+      .value.trim()
+      .toLocaleLowerCase();
+    const products = reportData.get(root)?.products || [];
+    const matches = searchTerm
+      ? products.filter((product) =>
+          `${product.description} ${product.prodcode}`
+            .toLocaleLowerCase()
+            .includes(searchTerm),
+        )
+      : products;
+    renderProducts(root, matches);
+    root.querySelector(".product-sales-status").textContent =
+      searchTerm && matches.length
+        ? `${matches.length} matching product${matches.length === 1 ? "" : "s"}.`
+        : "";
+  }
+
   async function load(root, selection) {
     activeRequest?.abort();
     activeRequest = new AbortController();
     const status = root.querySelector(".product-sales-status");
     const select = root.querySelector("select");
+    const search = root.querySelector(".product-sales-search input");
     const content = root.querySelector(".product-sales-content");
     const empty = root.querySelector(".product-sales-empty");
     const query = selection ? `?custno=${encodeURIComponent(selection)}` : "";
@@ -141,6 +174,8 @@
     status.classList.remove("is-error");
     content.hidden = true;
     empty.hidden = true;
+    select.disabled = true;
+    search.disabled = true;
     try {
       const response = await fetch(`/api/reports/product-sales${query}`, {
         credentials: "same-origin",
@@ -167,14 +202,17 @@
       select.value = companies.some((company) => company.custno === selectedCompany)
         ? selectedCompany
         : "";
-      renderProducts(root, products);
-      status.textContent = "";
+      reportData.set(root, { products });
+      renderSearchResults(root);
+      select.disabled = false;
+      search.disabled = false;
     } catch (error) {
       if (error.name === "AbortError") return;
       content.hidden = true;
       empty.hidden = true;
       status.textContent = error.message || "Product sales could not be loaded.";
       status.classList.add("is-error");
+      select.disabled = false;
     }
   }
 
@@ -184,7 +222,9 @@
     root.classList.add("panel", "product-sales-report-panel");
     root.innerHTML = reportMarkup();
     const select = root.querySelector("select");
+    const search = root.querySelector(".product-sales-search input");
     select.addEventListener("change", () => load(root, select.value));
+    search.addEventListener("input", () => renderSearchResults(root));
     load(root, "");
     refreshTimer = setInterval(() => {
       if (!document.hidden) load(root, select.value);
