@@ -50,6 +50,12 @@ async function buildFixtures(origin) {
   await db.pg.query(
     "INSERT INTO customer(custno,custname,payterm,address) VALUES('C0001','QA Customer','COD','Synthetic test data')",
   );
+  ids["qa-customer"] = (
+    await db.pg.query(
+      "INSERT INTO users(username,email,name,role,status,password_hash,account_type,customer_custno) VALUES('qa-customer','qa-customer@example.test','QA Customer','user','approved',$1,'customer','C0001') RETURNING id",
+      [hash],
+    )
+  ).rows[0].id;
   const registrationMessages=[];
   const app = createApp({
     registrationMailer:async m=>registrationMessages.push(m),

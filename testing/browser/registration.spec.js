@@ -1,4 +1,5 @@
 const {test,expect}=require('@playwright/test');
+const {password}=require('./fixtures');
 test('Create Account stays open after drag-selecting text past the form edge',async({page})=>{
  await page.goto('/UI-UX/index.html');
  await page.locator('#create-account').click();
@@ -155,4 +156,22 @@ test('Approved customer waits for linking before reaching customer portal pages'
  await expect(page.locator('#profile-save-status')).toHaveAttribute('data-state','success');
  await page.reload();
  await expect(page.locator('#profile-address')).toHaveValue('120 Customer Portal Way');
+});
+
+test('Preseeded customer test account can sign in and view its recorded sales',async({page,request})=>{
+ expect((await request.post('/_test/reset')).ok()).toBeTruthy();
+ await page.goto('/UI-UX/index.html');
+ await page.locator('#email').fill('qa-customer');
+ await page.locator('#password').fill(password);
+ await page.locator('#login-form button[type=submit]').click();
+ await expect(page).toHaveURL(/\/customer\/index\.html$/);
+ await expect(page.locator('#portal-status')).toContainText('linked to an active customer record');
+ await page.getByRole('link',{name:'Sales history',exact:true}).click();
+ await expect(page.locator('#sales-empty')).toBeVisible();
+ expect((await request.post('/_test/seed-customer-sale',{data:{email:'qa-customer@example.test'}})).ok()).toBeTruthy();
+ await page.reload();
+ await expect(page.locator('.portal-sale-row')).toContainText('TR880001');
+ await page.getByRole('link',{name:'Balance & payments',exact:true}).click();
+ await expect(page.locator('#customer-outstanding-balance')).toHaveText('$12.50');
+ await expect(page.locator('#customer-payments')).toContainText('OR880001');
 });

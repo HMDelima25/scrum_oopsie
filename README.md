@@ -120,6 +120,14 @@ npm run test:browser
 
 Integration/browser tests use disposable fixtures rather than the live database. Browser reports distinguish actual passes from documented expected failures; a successful command does not mean every known issue is fixed. Historical results are in [Sprint 1 QA](.documentation/testing/sprint1/README.md).
 
+For a manual customer-portal test, run `npm run test:browser:serve` and open `http://127.0.0.1:5179/UI-UX/index.html`. Sign in with `qa-customer` and the synthetic fixture password `Browser-fixture-only-2026!`. To add a sample sale and payment, run this once in another PowerShell terminal:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:5179/_test/seed-customer-sale" -ContentType "application/json" -Body '{"email":"qa-customer@example.test"}'
+```
+
+The test account and its data exist only in the isolated browser-test database; they are not added to the configured application database.
+
 `npm run verify` is different: it checks the configured live project. Read the [Backend setup guide](.documentation/BACKEND-SETUP.md) before running operational setup or verification commands.
 
 ## Dependencies
