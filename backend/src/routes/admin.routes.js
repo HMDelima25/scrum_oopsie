@@ -93,6 +93,7 @@ router.post("/roles", wrap(roleController.save));
 router.get("/roles/:id", wrap(roleController.get));
 router.put("/roles/:id", wrap(roleController.save));
 router.put("/users/:id/permission-role", wrap(roleController.assign));
+router.get("/customer-records/:custno", wrap(c.getCustomerRecordForLink));
 router.get("/users", wrap(c.getUsersList));
 router.post(
   "/users/:id/review",

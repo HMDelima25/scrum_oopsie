@@ -66,6 +66,8 @@
       permission_role: "Permission role",
       permission_count: "Permissions",
       members: "Members",
+      account_type: "Account type",
+      customer_custno: "Customer record",
       archived_at: "Archived at",
       changed_at: "Changed on",
       decided_on: "Decided on",
@@ -309,7 +311,7 @@
   }
   function filterSpecs(fields=[]){return schema.tableFilters?.[view]||fields.filter(f=>!['new_values','old_values'].includes(f)).map(field=>({field,type:schema.fields[field]?.[1]==="number"||typeof auxiliaryRows.find(r=>r[field]!=null)?.[field]==="number"?"number":schema.fields[field]?.[1]==="date"?"date":"text"}));}
   function configureTools(auxFields){
-    const fields=auxFields?.filter(f=>!["new_values","old_values"].includes(f))|| (view==="users"?["name","username","email","role","status","created_at"]:view==="roles"?["name","description","status","created_at"]:cfg()?[...new Set([...cfg().pk,...(cfg().displayFields||cfg().fields),...(cfg().readFields||[])])].filter(fieldVisible):[]);
+    const fields=auxFields?.filter(f=>!["new_values","old_values"].includes(f))|| (view==="users"?["name","username","email","account_type","customer_custno","role","status","created_at"]:view==="roles"?["name","description","status","created_at"]:cfg()?[...new Set([...cfg().pk,...(cfg().displayFields||cfg().fields),...(cfg().readFields||[])])].filter(fieldVisible):[]);
     if(!fields.includes(sortField)){sortField=view==="activities"?"logged_in_at":view==="registration-decisions"?"decided_on":view==="users"?"name":fields[0];if(["activities","registration-decisions"].includes(view))descending=true;}
     const select=document.querySelector("#live-sort-field");select.innerHTML=fields.map(f=>`<option value="${h(f)}">${h(fieldLabel(f))}</option>`).join("");if(sortField)select.value=sortField;
     updateSortButton();
@@ -393,7 +395,7 @@
       return '<span class="registration-state registration-state--'+h(row.status)+'">'+h({pending:'Pending',approved:'Approved',disapproved:'Disapproved',blocked:'Blocked'}[row.status]||row.status)+'</span>';
     }
 
-    const displayed=field==='permission_role'&&row.role==='superadmin'?'All permissions':view==='employees'&&['jobname','deptname'].includes(field)&&!row[field]?'Unassigned':field==='stamp'&&row.is_deleted?String(row[field]||'').replace(/^DELETE /,view==='employees'&&row.archived_at?'FIRE ':'MAKE INACTIVE '):cell(row[field],field);
+    const displayed=field==='permission_role'&&row.role==='superadmin'?'All permissions':field==='account_type'?({customer:'Customer',employee:'Employee'}[row.account_type]||row.account_type):field==='customer_custno'&&row.account_type==='customer'&&!row.customer_custno?'Not linked':view==='employees'&&['jobname','deptname'].includes(field)&&!row[field]?'Unassigned':field==='stamp'&&row.is_deleted?String(row[field]||'').replace(/^DELETE /,view==='employees'&&row.archived_at?'FIRE ':'MAKE INACTIVE '):cell(row[field],field);
     const text=h(field==="is_deleted"?(row[field]?(view==='employees'&&row.archived_at?'Archived':'Inactive'):"Active"):displayed);
     if(row[field]===null||row[field]===undefined)return text;
     const relation=schema.cellLinks?.[view]?.[field];
@@ -425,7 +427,7 @@
     const filtered = rows;
     const fields =
       view === "roles" ? ["name","description","members","permission_count","status"] : view === "users"
-        ? ["name", "username", "email", "role", "permission_role", "status"]
+        ? ["name", "username", "email", "account_type", "customer_custno", "role", "permission_role", "status"]
         : [
             ...new Set([
               ...cfg().pk,
@@ -658,6 +660,87 @@
       const departments=d.querySelector('[data-hr-departments]');if(departments)departments.textContent=result.departments.length?result.departments.map(item=>`${item.deptname} (${item.deptcode})`).join(', '):'No current department assignments.';
     }catch(error){if(!d.open||d.querySelector('.hr-record-tabs')!==tabs)return;for(const pane of d.querySelectorAll('.hr-record-pane:not(#hr-pane-overview)'))pane.textContent=error.message;const departments=d.querySelector('[data-hr-departments]');if(departments)departments.textContent=error.message;}
   }
+  function openCustomerLink(row) {
+    if (
+    view !== "users" ||
+    row.account_type !== "customer" ||
+    row.status !== "approved" ||
+    row.is_deleted ||
+    row.customer_custno
+    )
+    return;
+    const body = `<p>Enter the customer number from the existing customer record. Verify the customer name before linking.</p><div class="dialog-fields"><label class="field"><span>Customer number</span><input id="customer-link-number" maxlength="5" autocomplete="off" required></label></div><p id="customer-link-preview" aria-live="polite"></p>`;
+    const d = showDialog(
+    "Link customer record",
+    body,
+    '<button type="button" class="dialog-secondary" id="live-find-customer">Verify customer</button><button type="submit" class="module-primary" id="live-confirm-link" disabled>Link account</button>',
+    );
+    const input = d.querySelector("#customer-link-number");
+    const preview = d.querySelector("#customer-link-preview");
+    const find = d.querySelector("#live-find-customer");
+    const confirm = d.querySelector("#live-confirm-link");
+    let verifiedCustno = "";
+    input.focus();
+    input.oninput = () => {
+    verifiedCustno = "";
+    preview.textContent = "";
+    confirm.disabled = true;
+    d.querySelector(".live-dialog-notice").textContent = "";
+    };
+    find.onclick = async () => {
+    if (!input.reportValidity()) return;
+    const custno = input.value.trim();
+    find.disabled = true;
+    d.querySelector(".live-dialog-notice").textContent = "Checking customer record…";
+    try {
+      const customer = (
+        await request(
+          "/api/admin/customer-records/" + encodeURIComponent(custno),
+        )
+      ).data;
+      if (!d.open || input.value.trim() !== custno) return;
+      verifiedCustno = custno;
+      preview.innerHTML = `<span>Account: <strong>${h(row.name)}</strong> (${h(row.email)})</span><br><span>Customer record: <strong>${h(customer.custname)}</strong> (${h(customer.custno)})</span>`;
+      confirm.disabled = false;
+      d.querySelector(".live-dialog-notice").textContent =
+        "Check that the account and customer record belong together before linking.";
+    } catch (error) {
+      if (d.open) d.querySelector(".live-dialog-notice").textContent = error.message;
+    } finally {
+      if (find.isConnected) find.disabled = false;
+    }
+    };
+    d.querySelector("form").onsubmit = async (event) => {
+    event.preventDefault();
+    if (!verifiedCustno || input.value.trim() !== verifiedCustno) {
+      d.querySelector(".live-dialog-notice").textContent =
+        "Verify the customer record again before linking.";
+      confirm.disabled = true;
+      return;
+    }
+    confirm.disabled = true;
+    find.disabled = true;
+    d.querySelector(".live-dialog-notice").textContent = "Linking account…";
+    try {
+      await send(
+        "/api/admin/users/" +
+          encodeURIComponent(row.id) +
+          "/customer-link",
+        "POST",
+        { custno: verifiedCustno },
+      );
+      d.close();
+      rowCache.clear();
+      lastRows = "";
+      await load(true);
+      notice(`Linked ${row.email} to customer record ${verifiedCustno}.`);
+    } catch (error) {
+      d.querySelector(".live-dialog-notice").textContent = error.message;
+      confirm.disabled = false;
+      find.disabled = false;
+    }
+    };
+  }
   async function openPriceUpdate(row){
     const parent=document.querySelector('#live-dialog'),title=parent.querySelector('#live-dialog-title');
     try{
@@ -689,7 +772,7 @@
     if (resource !== view) return;
     const fields =
       view === "roles" ? ["name","description","members","permission_count","status"] : view === "users"
-        ? ["name", "username", "email", "role", "permission_role", "status"]
+        ? ["name", "username", "email", "account_type", "customer_custno", "role", "permission_role", "status"]
         : [
             ...new Set([
               ...cfg().pk,
@@ -702,7 +785,7 @@
             ]),
           ].concat(admin() ? ["is_deleted", "stamp"] : []).filter(field=>fieldVisible(field)&&!(view==='jobs'&&field==='deptname'));
     const editable = permitted(1) && !(view === "users" && (row.id === user.id || row.is_deleted));
-    let actions = `${editable ? '<button type="button" class="live-edit-icon" id="live-edit" aria-label="Edit record" title="Edit record"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4.5-1L20 7.5a2.8 2.8 0 0 0-4-4L4.5 15Z"/><path d="M13 20h7"/></svg></button>' : ""}${view === "users" && row.id !== user.id && !row.is_deleted ? '<button type="button" class="dialog-secondary" id="live-rights">Assign rights</button><button type="button" class="dialog-secondary" id="live-invite">Send setup link</button>' : ""}${view !== "users" && permitted(2) ? `<button type="button" class="${row.is_deleted ? "dialog-secondary" : "module-primary live-inactive-action"}" id="live-delete">${row.is_deleted ? "Restore" : "Make inactive"}</button>` : ""}`;
+    let actions = `${editable ? '<button type="button" class="live-edit-icon" id="live-edit" aria-label="Edit record" title="Edit record"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4.5-1L20 7.5a2.8 2.8 0 0 0-4-4L4.5 15Z"/><path d="M13 20h7"/></svg></button>' : ""}${view === "users" && row.id !== user.id && !row.is_deleted ? '<button type="button" class="dialog-secondary" id="live-rights">Assign rights</button><button type="button" class="dialog-secondary" id="live-invite">Send setup link</button>' : ""}${view === "users" && row.account_type === "customer" && row.status === "approved" && !row.customer_custno && !row.is_deleted ? '<button type="button" class="dialog-secondary" id="live-link-customer">Link customer record</button>' : ""}${view !== "users" && permitted(2) ? `<button type="button" class="${row.is_deleted ? "dialog-secondary" : "module-primary live-inactive-action"}" id="live-delete">${row.is_deleted ? "Restore" : "Make inactive"}</button>` : ""}`;
     if(view==='employees'&&admin()&&can('hr.empEdit')&&can('hr.empDelete')&&!row.is_deleted&&!row.sepdate)actions+='<button type="button" class="dialog-secondary live-danger" id="live-fire">Fire employee</button>';
     if(view==='products'&&!row.is_deleted&&can('products.priceAdd')&&can('products.priceEdit'))actions+='<button type="button" class="module-primary" id="live-update-price">Update price</button>';
     const hrRecord=['departments','jobs','products'].includes(view);
@@ -724,6 +807,9 @@
     });
     d.querySelector("#live-edit")?.addEventListener("click", () =>
       openForm(row),
+    );
+    d.querySelector("#live-link-customer")?.addEventListener("click", () =>
+      openCustomerLink(row),
     );
     d.querySelector("#live-rights")?.addEventListener("click", () =>
       openRights(row),
