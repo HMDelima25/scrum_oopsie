@@ -1,6 +1,8 @@
 .product-sales-report-panel{grid-column:1/-1;min-width:0}
 .product-sales-report-panel .product-sales-heading{align-items:flex-end}
 .product-sales-report-panel h2{margin:0;font:800 1.18rem/1.2 "Manrope",sans-serif}
+.product-sales-filter{display:grid;min-width:min(230px,100%);gap:5px;color:var(--muted);font-size:.72rem;font-weight:700}
+.product-sales-filter select{min-height:40px;padding:8px 34px 8px 11px;color:var(--ink);border:1px solid var(--line);border-radius:11px;background:#fff;font:inherit}
 .product-sales-controls{display:flex;align-items:flex-end;gap:10px}
 .product-sales-search{display:grid;min-width:min(230px,100%);gap:5px;color:var(--muted);font-size:.72rem;font-weight:700}
 .product-sales-search input{min-height:40px;padding:8px 11px;color:var(--ink);border:1px solid var(--line);border-radius:11px;background:#fff;font:inherit}
@@ -30,5 +32,6 @@
 .product-sales-record span{margin-top:3px;color:var(--muted)}
 .product-sales-empty{padding:18px;border:1px dashed var(--line);border-radius:14px;background:rgba(255,255,255,.44)}
 .product-sales-missing{margin:12px 0 0;padding:10px 12px;border-radius:11px;background:var(--gold-soft)}
+@media(max-width:640px){.product-sales-report-panel .product-sales-heading{align-items:stretch;flex-direction:column}.product-sales-filter{min-width:0}.product-sales-chart-row{grid-template-columns:minmax(90px,1fr) minmax(65px,1.2fr) minmax(76px,auto);gap:8px}.product-sales-chart-label{font-size:.66rem}.product-sales-chart-value{font-size:.64rem}.product-sales-table td:first-child{min-width:230px}}
 @media(max-width:640px){.product-sales-report-panel .product-sales-heading{align-items:stretch;flex-direction:column}.product-sales-controls{align-items:stretch;flex-direction:column}.product-sales-search,.product-sales-filter{min-width:0}.product-sales-chart-row{grid-template-columns:minmax(90px,1fr) minmax(65px,1.2fr) minmax(76px,auto);gap:8px}.product-sales-chart-label{font-size:.66rem}.product-sales-chart-value{font-size:.64rem}.product-sales-table td:first-child{min-width:230px}}
 @media(prefers-reduced-motion:reduce){.product-sales-chart-bar{transition:none}}

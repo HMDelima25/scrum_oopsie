@@ -80,7 +80,11 @@ test("Customer linking is protected, validated, unique, and audited", async (t) 
   assert.equal(meData.account_type, linkedAuthData.account_type);
   assert.equal(meData.customer_linked, linkedAuthData.customer_linked);
   assert.equal(meData.portal_status, linkedAuthData.portal_status);
-  for (const page of ["/customer/index.html", "/customer/account.html"]) {
+  for (const page of [
+    "/customer/index.html",
+    "/customer/account.html",
+    "/customer/payments.html",
+  ]) {
     const response = await fetch(`${base}${page}`, {
       headers: { cookie: linkedLogin.cookie },
       redirect: "manual",

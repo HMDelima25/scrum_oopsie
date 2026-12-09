@@ -75,7 +75,7 @@
         document.querySelector("#account-title").textContent = "Welcome to your portal";
         document.querySelector("#portal-status").textContent =
           "Your account is linked to an active customer record. You can review your account details from the navigation.";
-      } else {
+      } else if (shell.dataset.portalPage === "account") {
         document.querySelector("#account-name").textContent = user.name || "Not provided";
         document.querySelector("#account-email").textContent = user.email || "Not provided";
         document.querySelector("#account-username").textContent = user.username || "Not provided";

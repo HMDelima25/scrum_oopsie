@@ -87,6 +87,16 @@ const origin = `http://127.0.0.1:${port}`;
       await state.db.pg.exec(`
         INSERT INTO customer(custno,custname,payterm) VALUES('C0002','QA Company Two','COD');
         INSERT INTO employee(empno,firstname,lastname,hiredate) VALUES('QAEMP','QA','Seller','2020-01-01');
+        INSERT INTO product(prodcode,description,unit) VALUES('QAPROD','QA Price History Item','ea');
+        INSERT INTO pricehist(prodcode,effdate,unitprice) VALUES
+          ('QAPROD','2000-01-01',10),
+          ('QAPROD',(clock_timestamp() AT TIME ZONE 'Asia/Manila')::date-10,15);
+        INSERT INTO sales(transno,salesdate,custno,empno) VALUES
+          ('QASALE01','2000-02-01','C0001','QAEMP'),
+          ('QASALE02',(clock_timestamp() AT TIME ZONE 'Asia/Manila')::date-5,'C0002','QAEMP');
+        INSERT INTO salesdetail(transno,prodcode,quantity) VALUES
+          ('QASALE01','QAPROD',2),
+          ('QASALE02','QAPROD',1);
         INSERT INTO product(prodcode,description,unit) VALUES
           ('QAPROD','QA Price History Item','ea'),
           ('QAPRO2','QA Other Product','ea');

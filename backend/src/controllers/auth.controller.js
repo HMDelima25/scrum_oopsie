@@ -8,7 +8,6 @@ const {
   object,
 } = require("../lib/http");
 const { hash } = require("../lib/tokens");
-const authenticatedUser = require("../lib/authenticated-user");
 const safe = "id,username,email,name,role,status,rights,created_at";
 function username(value) {
   const u = text(value, "Username", 32).toLowerCase();
