@@ -1,0 +1,1 @@
+Added indexes & active views for the customers and products table.
