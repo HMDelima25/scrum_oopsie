@@ -78,8 +78,11 @@ Most reads require the module view gate. Job history additionally requires `hr.j
 
 `GET /api/reports/:report` requires `reports.view` and the report's named right. Optional `from`, `to` and `top` filters apply to sales-based reports; `top` is bounded to 1–100 (default 10). Employee Job History requires `employee=empno` and supports effective-date bounds. Other report types ignore irrelevant date/Top N filters.
 
+`GET /api/reports/product-sales` is restricted to Admin and Superadmin accounts. Its optional `custno` filter selects an active customer/company. Product revenue and sale details use effective prices recorded for each sale date; current unit prices come separately from the active product-price view. Sale lines without a historical price are reported as missing and excluded from revenue totals.
+
 | Route suffix         | Right                   | Result                                                    |
 | -------------------- | ----------------------- | --------------------------------------------------------- |
+| product-sales        | Admin or Superadmin     | Product totals, sale-time prices, current prices, customers and salespeople |
 | top-customers        | reports.topCustomers    | Customer totals ranked by sales                           |
 | product-master-list  | reports.productMaster   | Active products and latest effective price                |
 | top-products         | reports.topProducts     | Product quantities and sales totals                       |
@@ -88,7 +91,7 @@ Most reads require the module view gate. Job history additionally requires `hr.j
 | employee-job-history | reports.empJobHistory   | Selected employee's dated job/department/salary history   |
 | top-sales            | reports.topSales        | Transaction totals, payments and balances                 |
 
-Reports return JSON; printing and PDF presentation are frontend responsibilities. Missing effective sale prices produce a clear calculation error rather than a misleading zero. No report fixtures are returned when business tables are empty.
+Reports return JSON; printing and PDF presentation are frontend responsibilities. Generic sales reports reject missing effective sale prices rather than returning misleading totals. The product-sales report surfaces unpriced lines explicitly. No report fixtures are returned when business tables are empty.
 
 ## Live Admin support
 
