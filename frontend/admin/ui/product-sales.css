@@ -35,3 +35,21 @@
 @media(max-width:640px){.product-sales-report-panel .product-sales-heading{align-items:stretch;flex-direction:column}.product-sales-filter{min-width:0}.product-sales-chart-row{grid-template-columns:minmax(90px,1fr) minmax(65px,1.2fr) minmax(76px,auto);gap:8px}.product-sales-chart-label{font-size:.66rem}.product-sales-chart-value{font-size:.64rem}.product-sales-table td:first-child{min-width:230px}}
 @media(max-width:640px){.product-sales-report-panel .product-sales-heading{align-items:stretch;flex-direction:column}.product-sales-controls{align-items:stretch;flex-direction:column}.product-sales-search,.product-sales-filter{min-width:0}.product-sales-chart-row{grid-template-columns:minmax(90px,1fr) minmax(65px,1.2fr) minmax(76px,auto);gap:8px}.product-sales-chart-label{font-size:.66rem}.product-sales-chart-value{font-size:.64rem}.product-sales-table td:first-child{min-width:230px}}
 @media(prefers-reduced-motion:reduce){.product-sales-chart-bar{transition:none}}
+/* Sales page: compact graph strip — two separate, equal-height cells (net sales card | product bars). */
+.product-sales-report-panel--compact{flex:0 0 20%;height:20%;min-height:150px;margin:4px 0 10px;padding:0;overflow:hidden}
+.product-sales-compact{display:grid;height:100%;min-height:0;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:12px}
+.product-sales-net.metric-card{display:flex;height:100%;min-height:0;padding:14px 18px;flex-direction:column;overflow:hidden}
+.product-sales-net .card-heading{font-size:.74rem}
+.product-sales-net .card-icon{width:30px;height:30px}
+.product-sales-net.metric-card strong{margin-top:auto;font-size:clamp(1.3rem,2vw,2rem);line-height:1.1;white-space:nowrap}
+.product-sales-net.metric-card p{margin:4px 0 0}
+.product-sales-net .mini-bars{height:20px;margin-top:8px;flex:0 0 auto}
+.product-sales-bars.panel{height:100%;min-height:0;padding:12px 16px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;overscroll-behavior:contain}
+.product-sales-bars::-webkit-scrollbar{display:none}
+.product-sales-bars .eyebrow{position:sticky;top:-12px;z-index:1;margin:-12px 0 0;padding:12px 0 6px;background:#ebf2ef}
+.product-sales-report-panel--compact .product-sales-status{min-height:0;margin:0}
+.product-sales-report-panel--compact .product-sales-status:empty{display:none}
+.product-sales-report-panel--compact .product-sales-chart{margin:4px 0;gap:8px}
+body[data-module="sales"] #live-content{flex:1 1 0}
+body[data-module="sales"] .records-panel{height:auto;min-height:0;flex:1 1 0}
+@media(max-width:760px){.product-sales-report-panel--compact{height:auto;flex:none;min-height:0}.product-sales-compact{grid-template-columns:1fr}.product-sales-net.metric-card{min-height:140px}.product-sales-bars.panel{max-height:220px}body[data-module="sales"] .records-panel{min-height:60dvh;flex:none}}

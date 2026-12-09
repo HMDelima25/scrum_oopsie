@@ -190,11 +190,14 @@
     app.querySelectorAll(":scope > :not(#sidebar)").forEach(el=>el.remove());
     if(existingSidebar)template.content.querySelector("#sidebar").remove();
     app.append(template.content);
-    if(module==="sales"&&admin()){
+    if(module==="sales"&&can("sales.view")){
+      // Title, tabs, then the sales graph, then the table and its tools.
+      window.hopeSalesRows=null;
       const report=document.createElement("article");
       report.className="panel product-sales-report-panel";
-      report.dataset.productSalesReport="";
-      document.querySelector("#live-content").before(report);
+      report.dataset.productSalesReport="compact";
+      document.querySelector("#live-tabs").after(report);
+      if(!window.hopeProductSalesLoaded){const script=document.createElement("script");script.src="/frontend/admin/ui/product-sales.js";document.body.append(script);}
     }
     // Restore Natalia's original navigation markup; retain only live access filtering and handlers.
     const routeKeys = {Dashboard:"dashboard",Customers:"customers",Products:"products","Human Resources":"human-resources",Sales:"sales",Reports:"reports","User Management":"user-management"};
@@ -304,6 +307,21 @@
   }
   function updateSortButton(){const button=document.querySelector('#live-sort-order');button.innerHTML=toolIcon(descending?'desc':'asc');button.setAttribute('aria-label','Sort order: '+(descending?'descending':'ascending'));button.title=descending?'Descending':'Ascending';}
   function tableParams(){const params=new URLSearchParams({status:filter,limit:groupBy?"200":"50",offset:groupBy?"0":String(page*50),sort:sortField||cfg()?.pk[0]||"name",direction:descending?"desc":"asc"});if(query.trim())params.set("q",query.trim());for(const [key,value]of Object.entries(extraFilters))if(value!=="")params.set("f_"+key,value);return params;}
+  // Sends every row that matches the table's filter and search (all pages) to the sales graph.
+  let salesRowsKey="";
+  async function publishSalesRows(endpoint,result,firstPage,signal){
+    const url=new URL(endpoint,location.origin);url.searchParams.delete("offset");url.searchParams.delete("limit");
+    const key=url.search+"|"+(result.count??"")+"|"+firstPage;
+    if(key===salesRowsKey)return;salesRowsKey=key;
+    const publishedView=view;
+    try{
+      const complete=(groupBy||page===0)&&(result.count??result.data.length)<=result.data.length;
+      const pageAt=offset=>{url.searchParams.set("limit","200");url.searchParams.set("offset",String(offset));return request(url.pathname+url.search,{signal});};
+      const all=complete?result:await window.HopeTableGroups.collectPages(await pageAt(0),pageAt,signal);
+      if(salesRowsKey!==key||publishedView!==view)return;
+      window.hopeSalesRows={view:publishedView,rows:all.data};document.dispatchEvent(new CustomEvent("hope:sales-rows",{detail:window.hopeSalesRows}));
+    }catch(error){if(error.name!=="AbortError")salesRowsKey="";}
+  }
   function refreshTable(){
     clearTimeout(searchTimer);page=0;initialRecords=null;
     if(["reports","audit-log","activities","registration-decisions"].includes(view)){paintAuxRows();return;}
@@ -571,6 +589,7 @@
           lastRows = next;
           paintRows();
         }
+        if(module==="sales")publishSalesRows(endpoint,result,next,signal);
       }
       notice(
         "Up to date · " +
