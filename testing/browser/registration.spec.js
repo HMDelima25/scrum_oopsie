@@ -91,6 +91,13 @@ test('Approved customer waits for linking before reaching customer portal pages'
  expect((await request.post('/_test/link-registration',{data:{email:'linking@example.test'}})).status()).toBe(200);
  await page.goto('/customer/index.html');
  await expect(page.locator('.portal-nav a[aria-current="page"]')).toHaveText('Home');
+ await expect(page.locator('#sidebar-toggle')).toHaveAttribute('aria-expanded','false');
+ await page.locator('#sidebar-toggle').click();
+ await expect(page.locator('#sidebar-toggle')).toHaveAttribute('aria-expanded','true');
+ await page.reload();
+ await expect(page.locator('#sidebar-toggle')).toHaveAttribute('aria-expanded','true');
+ await expect(page.getByRole('button',{name:'Sign out',exact:true})).toBeVisible();
+ await expect(page.locator('.portal-nav').getByRole('link',{name:'My account'})).toHaveCount(0);
  await expect(page.locator('#portal-status')).toContainText('linked to an active customer record');
  const fontFamilies=await page.evaluate(()=>[
   getComputedStyle(document.querySelector('.portal-nav')).fontFamily,
@@ -100,8 +107,17 @@ test('Approved customer waits for linking before reaching customer portal pages'
  expect(fontFamilies[0]).toBe(fontFamilies[1]);
  expect(fontFamilies[2]).toContain('Manrope');
  await page.setViewportSize({width:390,height:844});
- const hasHorizontalOverflow=await page.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth);
+ await page.getByRole('button',{name:'Open navigation'}).click();
+ await expect(page.getByRole('button',{name:'Close navigation'})).toHaveAttribute('aria-expanded','true');
+ const hasHorizontalOverflow=await page.evaluate(()=>[
+  document.documentElement,
+  document.querySelector('.portal-sidebar'),
+  document.querySelector('.portal-page'),
+ ].some(element=>element.scrollWidth>element.clientWidth));
  expect(hasHorizontalOverflow).toBe(false);
+ await page.keyboard.press('Escape');
+ await expect(page.getByRole('button',{name:'Open navigation'})).toHaveAttribute('aria-expanded','false');
+ await page.setViewportSize({width:1280,height:800});
  await page.getByRole('link',{name:'Sales history',exact:true}).click();
  await expect(page).toHaveURL(/\/customer\/sales\.html$/);
  await expect(page.locator('#sales-empty')).toBeVisible();
@@ -139,7 +155,11 @@ test('Approved customer waits for linking before reaching customer portal pages'
  await expect(page).toHaveURL(/\/customer\/account\.html$/);
  await expect(page.locator('#account-name')).toHaveText('Link Pending');
  await expect(page.locator('#profile-customer-name')).toHaveText('Browser Customer');
- await expect(page.locator('.portal-nav a[aria-current="page"]')).toHaveText('My account');
+ await expect(page.locator('#profile-button')).toHaveAttribute('aria-current','page');
+ await expect(page.locator('#profile-address')).toBeHidden();
+ await expect(page.locator('#profile-save')).toBeHidden();
+ await expect(page.locator('#profile-address-value')).toHaveText('Not provided');
+ await page.getByRole('button',{name:'Edit',exact:true}).click();
  await expect(page.locator('#profile-address')).toHaveValue('');
  await page.locator('#profile-save').click();
  await expect(page.locator('#profile-address-error')).toHaveText('Please enter your address.');
@@ -156,5 +176,9 @@ test('Approved customer waits for linking before reaching customer portal pages'
  await expect(page.locator('#profile-save-status')).toHaveText('Your address has been saved.');
  await expect(page.locator('#profile-save-status')).toHaveAttribute('data-state','success');
  await page.reload();
- await expect(page.locator('#profile-address')).toHaveValue('120 Customer Portal Way');
+ await expect(page.locator('#profile-address-value')).toHaveText('120 Customer Portal Way');
+ await page.getByRole('button',{name:'Edit',exact:true}).click();
+ await page.locator('#profile-address').fill('Unsaved address');
+ await page.getByRole('button',{name:'Cancel',exact:true}).click();
+ await expect(page.locator('#profile-address-value')).toHaveText('120 Customer Portal Way');
 });
