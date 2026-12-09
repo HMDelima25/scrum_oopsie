@@ -1,6 +1,5 @@
 (() => {
   const shell = document.querySelector(".portal-shell");
-  if (!["sales", "sale"].includes(shell.dataset.portalPage)) return;
   if (!["sales", "sale", "payments"].includes(shell.dataset.portalPage)) return;
 
   const message = document.querySelector("#portal-message");
@@ -239,10 +238,6 @@
     loading.hidden = true;
   }
 
-  (shell.dataset.portalPage === "sales" ? loadSales() : loadSale()).catch((error) => {
-    message.textContent = error.message;
-    const loading = document.querySelector("#sales-loading, #sale-loading");
-    if (loading) loading.hidden = true;
   const load =
     shell.dataset.portalPage === "sales"
       ? loadSales

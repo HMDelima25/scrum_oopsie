@@ -23,15 +23,6 @@ test("Customer sales history and details are scoped to the signed-in customer", 
       ('CS001B','2026-01-01',5);
     INSERT INTO sales(transno,salesdate,custno,empno) VALUES
       ('TR990001','2026-04-01','CS101','CS001'),
-      ('TR990002','2026-04-02','CS102','CS001');
-    INSERT INTO salesdetail(transno,prodcode,quantity) VALUES
-      ('TR990001','CS001A',2),
-      ('TR990001','CS001B',3),
-      ('TR990002','CS001A',1);
-    INSERT INTO payment(orno,paydate,amount,transno) VALUES
-      ('OR990001','2026-04-05',10,'TR990001'),
-      ('OR990002','2026-04-06',5,'TR990001'),
-      ('OR990003','2026-04-07',10,'TR990002');
       ('TR990002','2026-04-02','CS102','CS001'),
       ('TR990003','2026-04-03','CS102','CS001');
     INSERT INTO salesdetail(transno,prodcode,quantity) VALUES

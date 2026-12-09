@@ -7,9 +7,6 @@ const { wrap, check, HttpError, object, text } = require("../lib/http");
 
 router.use(requireUser, requireCustomerAccount);
 
-function pagination(query) {
-  const limitValue = query.limit ?? "50";
-  const offsetValue = query.offset ?? "0";
 function pagination(query, resource) {
   const limitValue = query.limit ?? "50";
   const offsetValue = query.offset ?? "0";
@@ -21,11 +18,6 @@ function pagination(query, resource) {
     typeof offsetValue !== "string" ||
     !/^\d+$/.test(offsetValue)
   )
-    throw new HttpError(400, "Invalid sales pagination.");
-  const limit = Number(limitValue);
-  const offset = Number(offsetValue);
-  if (limit < 1 || limit > 100 || !Number.isSafeInteger(offset))
-    throw new HttpError(400, "Invalid sales pagination.");
     throw invalid();
   const limit = Number(limitValue);
   const offset = Number(offsetValue);
@@ -44,7 +36,6 @@ router.get(
 router.get(
   "/sales",
   wrap(async (req, res) => {
-    const { limit, offset } = pagination(req.query);
     const { limit, offset } = pagination(req.query, "sales");
     const result = await req.app.locals.db
       .from("sales_balance")

@@ -22,7 +22,6 @@
     return `
       <header class="panel-header product-sales-heading">
         <div><p class="eyebrow">Product performance</p><h2>Sales by product</h2></div>
-        <label class="product-sales-filter"><span>Customer/company</span><select aria-label="Filter by company"><option value="">All companies</option></select></label>
         <div class="product-sales-controls">
           <label class="product-sales-search"><span>Search products</span><input type="search" aria-label="Search products by name or code" placeholder="Product name or code"></label>
           <label class="product-sales-filter"><span>Customer/company</span><select aria-label="Filter by company"><option value="">All companies</option></select></label>
@@ -67,11 +66,6 @@
     const content = root.querySelector(".product-sales-content");
     const empty = root.querySelector(".product-sales-empty");
     const missing = root.querySelector(".product-sales-missing");
-    if (!products.length) {
-      content.hidden = true;
-      empty.textContent = root.querySelector("select").value
-        ? "No recorded sales for this company yet."
-        : "No product sales have been recorded yet.";
     const expandSales = Boolean(
       root.querySelector(".product-sales-search input").value.trim(),
     );
@@ -127,7 +121,6 @@
             : `View ${product.transaction_count} recorded sales`;
         return `<tr class="product-sales-summary-row" data-product-code="${escapeHtml(product.prodcode)}">
           <td><div class="product-sales-product"><strong>${escapeHtml(product.description)}</strong><small>${escapeHtml(product.prodcode)}${product.unit ? ` · ${escapeHtml(product.unit)}` : ""}</small>
-            <details class="product-sales-details"><summary>${summary}</summary><ul class="product-sales-records">${records}</ul></details>
             <details class="product-sales-details"${expandSales ? " open" : ""}><summary>${summary}</summary><ul class="product-sales-records">${records}</ul></details>
           </div></td>
           <td>${escapeHtml(String(product.units_sold))}</td>
@@ -209,8 +202,6 @@
       select.value = companies.some((company) => company.custno === selectedCompany)
         ? selectedCompany
         : "";
-      renderProducts(root, products);
-      status.textContent = "";
       reportData.set(root, { products });
       renderSearchResults(root);
       select.disabled = false;
@@ -222,6 +213,7 @@
       status.textContent = error.message || "Product sales could not be loaded.";
       status.classList.add("is-error");
       select.disabled = false;
+      search.disabled = false;
     }
   }
 
@@ -231,7 +223,6 @@
     root.classList.add("panel", "product-sales-report-panel");
     root.innerHTML = reportMarkup();
     const select = root.querySelector("select");
-    select.addEventListener("change", () => load(root, select.value));
     const search = root.querySelector(".product-sales-search input");
     select.addEventListener("change", () => load(root, select.value));
     search.addEventListener("input", () => renderSearchResults(root));
