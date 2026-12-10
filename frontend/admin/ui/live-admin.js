@@ -1261,7 +1261,7 @@ document.addEventListener("input", (event) => {
     if(!admin())return;
     try{
       const [catalogueResponse,latest]=await Promise.all([request('/api/admin/rights-catalogue'),row?request('/api/admin/roles/'+row.id):Promise.resolve({data:null})]);row=latest.data;
-      const builtIn=!!row?.built_in;
+      const builtIn=Boolean(row?.built_in || row?.name === "Staff");
       const statusField=row&&!builtIn?`<label class="field"><span>Status</span><select name="status"><option value="active" ${row.status!=='inactive'?'selected':''}>Active</option><option value="inactive" ${row.status==='inactive'?'selected':''}>Inactive</option></select></label>`:'';
       const body=`<div class="dialog-fields"><label class="field"><span>Role name</span><input name="name" maxlength="80" value="${h(row?.name||'')}" required ${builtIn?'readonly aria-readonly="true"':''}></label>${statusField}<label class="field field--full"><span>Description</span><textarea name="description" rows="2" maxlength="500">${h(row?.description||'')}</textarea></label></div><p class="live-role-note">${builtIn?`Built-in role. Its permissions apply to every ${h(row.name)} account that follows it; it cannot be renamed or made inactive.`:(row?'Inactive roles cannot be assigned until they are made active again.':'New roles are created Active.')+' Custom roles apply to User accounts.'}</p>`+permissionsMarkup(catalogueResponse.data,row?.rights||{});
       const d=showDialog(row?'Edit role':'Add role',body,'<button type="submit" class="module-primary" id="role-save">Save role</button>');

@@ -70,6 +70,19 @@ test("Built-in Admin and User roles are the single, editable role list", async (
   assert.equal((await req("root", "PUT", `/api/admin/users/${ids.member}/permission-role`, { permission_role_id: adminRole.id })).status, 400);
   const staff = roles.find((r) => r.name === "Staff");
   assert.equal((await req("root", "PUT", `/api/admin/users/${ids.manager}/permission-role`, { permission_role_id: staff.id })).status, 403);
+  ids.newstaff = (await db.pg.query(
+    "INSERT INTO users(username,name,status,password_hash) VALUES('newstaff','New Staff','pending',$1) RETURNING id",
+    [hash],
+  )).rows[0].id;
+  assert.equal((await account("newstaff")).role_name, "Staff");
+  assert.equal((await req("newstaff", "POST", "/api/auth/login", { identifier: "newstaff", password })).status, 403);
+  await db.pg.query("UPDATE users SET status='approved' WHERE id=$1", [ids.newstaff]);
+  assert.equal((await req("newstaff", "POST", "/api/auth/login", { identifier: "newstaff", password })).status, 200);
+  assert.equal((await req("newstaff", "GET", "/api/reports/product-sales")).status, 200);
+  assert.equal((await req("root", "PUT", "/api/admin/roles/" + staff.id, { rights: { ...staff.rights, "sales.view": false } })).status, 200);
+  assert.equal((await req("newstaff", "GET", "/api/reports/product-sales")).status, 403);
+  assert.equal((await req("root", "PUT", "/api/admin/roles/" + staff.id, { rights: staff.rights })).status, 200);
+  assert.equal((await req("newstaff", "GET", "/api/reports/product-sales")).status, 200);
 
   // Changing the account type moves the account to the new built-in role.
   await db.pg.query("UPDATE users SET role='admin' WHERE id=$1", [ids.member]);
