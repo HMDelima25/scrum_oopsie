@@ -3,14 +3,15 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="description" content="Your HOPE, Inc. sales history" />
-    <title>Sales History | HOPE, Inc.</title>
+    <meta name="description" content="Shop the HOPE, Inc. product catalog" />
+    <title>Shop | HOPE, Inc.</title>
     <link rel="stylesheet" href="/frontend/admin/ui/dashboard.css" />
     <link rel="stylesheet" href="/frontend/customer/portal.css" />
+    <link rel="stylesheet" href="/frontend/customer/shop.css?v=model-art-2" />
   </head>
   <body>
-    <a class="skip-link" href="#portal-content">Skip to sales history</a>
-    <main class="dashboard-shell portal-shell" id="portal-content" data-portal-page="sales" aria-busy="true">
+    <a class="skip-link" href="#portal-content">Skip to customer portal</a>
+    <main class="dashboard-shell portal-shell" id="portal-content" data-portal-page="shop" aria-busy="true">
       <aside class="sidebar portal-sidebar" id="sidebar" aria-label="Customer portal sidebar">
         <button class="brand-toggle" id="sidebar-toggle" type="button" aria-label="Expand navigation" aria-expanded="false">
           <span class="brand-symbol" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -19,8 +20,8 @@
         </button>
         <nav class="sidebar-nav portal-nav" aria-label="Customer navigation">
           <a class="nav-icon" href="/customer/index.html" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>Home</span></a>
-          <a class="nav-icon is-active" href="/customer/sales.html" aria-label="Sales history" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zm3 4v2h8V7zm0 4v2h8v-2zm0 4v2h5v-2z"/></svg><span>Sales history</span></a>
-          <a class="nav-icon" href="/customer/payments.html" aria-label="Balance &amp; payments"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zm2 3v2h14V8zm2 6v2h5v-2z"/></svg><span>Balance &amp; payments</span></a>
+          <a class="nav-icon" href="/customer/wallet.html" aria-label="Wallet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zm2 3v2h14V8zm2 6v2h5v-2z"/></svg><span>Wallet</span></a>
+          <a class="nav-icon is-active" href="/customer/shop.html" aria-label="Shop" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l2 13H3L5 8Zm4 0a3 3 0 0 1 6 0h2a5 5 0 0 0-10 0h2Z"/></svg><span>Shop</span></a>
         </nav>
         <div class="sidebar-bottom">
           <button class="nav-icon nav-icon--danger" id="portal-signout" type="button" aria-label="Sign out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3H4v18h6v-2H6V5h4V3Zm5.6 4.6L14.2 9l2 2H9v2h7.2l-2 2 1.4 1.4L20 12l-4.4-4.4Z"/></svg><span>Sign out</span></button>
@@ -31,35 +32,22 @@
       </aside>
       <div class="workspace portal-page">
         <button class="icon-button mobile-menu portal-mobile-menu" id="mobile-menu" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><span></span><span></span></button>
-      <section class="portal-welcome" aria-labelledby="portal-title">
-        <p class="eyebrow">Customer workspace</p>
-        <h1 id="portal-title">Sales history</h1>
-        <p class="portal-subtitle">Your sales transactions and current payment balances.</p>
-      </section>
-      <section class="portal-sales-section" aria-labelledby="sales-heading">
-        <div class="portal-section-heading">
-          <div>
-            <p class="eyebrow">Your transactions</p>
-            <h2 id="sales-heading">Recent sales</h2>
-          </div>
-          <span id="sales-count" class="portal-count" aria-live="polite"></span>
-        </div>
-        <p id="sales-loading" class="portal-inline-status" role="status">Loading your sales…</p>
-        <div id="sales-empty" class="portal-empty-state" hidden>
-          <span class="portal-empty-icon" aria-hidden="true">↗</span>
-          <h3>No sales yet</h3>
-          <p>When a sale is recorded for your account, it will appear here.</p>
-        </div>
-        <div id="sales-list" class="portal-sales-list" aria-live="polite"></div>
-        <button id="sales-load-more" class="portal-load-more" type="button" hidden>Load more sales</button>
-      </section>
-      <p class="portal-message" id="portal-message" role="alert"></p>
-      <footer class="portal-footer">HOPE, Inc. <span aria-hidden="true">·</span> Customer services</footer>
+        <header class="portal-welcome shop-heading">
+          <p class="eyebrow">Customer workspace</p>
+          <h1 id="shop-title">Shop</h1>
+          <p class="portal-subtitle">Everything we carry, always at today&#39;s price.</p>
+        </header>
+        <div class="shop-toolbar"><p class="shop-count" id="shop-count" aria-live="polite"></p><p class="shop-live"><span aria-hidden="true"></span>Prices update automatically</p></div>
+        <div class="shop-grid" id="shop-grid" aria-labelledby="shop-title"></div>
+        <div id="shop-sentinel" aria-hidden="true"></div>
+        <p id="shop-loading" role="status" hidden>Loading products…</p>
+        <p id="portal-message" class="portal-message" role="alert"></p>
       </div>
     </main>
     <script src="/frontend/shared/navigation/navigation.js"></script>
     <script src="/frontend/shared/api/auth.js"></script>
     <script src="/frontend/customer/portal.js"></script>
-    <script src="/frontend/customer/sales.js"></script>
+    <script src="/frontend/customer/product-image.js?v=model-art-2"></script>
+    <script src="/frontend/customer/shop.js"></script>
   </body>
 </html>

@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="description" content="Your HOPE wallet, bills, payments, and purchase history" />
+    <title>Wallet | HOPE, Inc.</title>
+    <link rel="stylesheet" href="/frontend/admin/ui/dashboard.css" />
+    <link rel="stylesheet" href="/frontend/customer/portal.css" />
+    <link rel="stylesheet" href="/frontend/customer/shop.css?v=model-art-2" />
+    <link rel="stylesheet" href="/frontend/customer/wallet.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#portal-title">Skip to wallet</a>
+    <main class="dashboard-shell portal-shell" id="portal-content" data-portal-page="wallet" aria-busy="true">
+      <aside class="sidebar portal-sidebar" id="sidebar" aria-label="Customer portal sidebar">
+        <button class="brand-toggle" id="sidebar-toggle" type="button" aria-label="Expand navigation" aria-expanded="false">
+          <span class="brand-symbol" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="brand-title"><strong>HOPE, Inc.</strong><small>Customer portal</small></span>
+          <svg class="toggle-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7V5Z"/></svg>
+        </button>
+        <nav class="sidebar-nav portal-nav" aria-label="Customer navigation">
+          <a class="nav-icon" href="/customer/index.html" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>Home</span></a>
+          <a class="nav-icon is-active" href="/customer/wallet.html" aria-label="Wallet" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zm2 3v2h14V8zm2 6v2h5v-2z"/></svg><span>Wallet</span></a>
+          <a class="nav-icon" href="/customer/shop.html" aria-label="Shop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l2 13H3L5 8Zm4 0a3 3 0 0 1 6 0h2a5 5 0 0 0-10 0h2Z"/></svg><span>Shop</span></a>
+        </nav>
+        <div class="sidebar-bottom">
+          <button class="nav-icon nav-icon--danger" id="portal-signout" type="button" aria-label="Sign out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3H4v18h6v-2H6V5h4V3Zm5.6 4.6L14.2 9l2 2H9v2h7.2l-2 2 1.4 1.4L20 12l-4.4-4.4Z"/></svg><span>Sign out</span></button>
+          <a class="profile-button" id="profile-button" href="/customer/account.html" aria-label="My account">
+            <span class="avatar" aria-hidden="true">CU</span><span class="profile-copy"><strong>Customer</strong><small>Customer portal</small></span>
+          </a>
+        </div>
+      </aside>
+      <div class="workspace portal-page">
+        <button class="icon-button mobile-menu portal-mobile-menu" id="mobile-menu" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><span></span><span></span></button>
+      <header class="portal-welcome"><h1 id="portal-title">Wallet</h1></header>
+      <nav class="module-tabs wallet-tabs" aria-label="Wallet sections">
+        <a href="/customer/wallet.html" data-wallet-tab="overview">Wallet overview</a>
+        <a href="/customer/wallet.html?tab=bills" data-wallet-tab="bills">Bills and payments</a>
+        <a href="/customer/wallet.html?tab=history" data-wallet-tab="history">History</a>
+      </nav>
+      <div id="wallet-overview" class="wallet-view" hidden>
+        <section class="wallet-hero" aria-label="Wallet summary">
+          <article class="metric-card metric-card--dark wallet-balance-card">
+            <div class="card-heading"><span class="card-icon" aria-hidden="true">≡</span><span>Outstanding balance</span></div>
+            <strong id="wallet-balance">Loading…</strong>
+            <p id="wallet-balance-note">Recorded sales and payments</p>
+            <div class="wallet-progress wallet-progress--light" aria-hidden="true"><span id="wallet-paid-bar"></span></div>
+            <p class="wallet-progress-label" id="wallet-paid-label"></p>
+            <div class="wallet-hero-actions">
+              <a class="wallet-action wallet-action--light" href="/customer/wallet.html?tab=bills">View bills</a>
+              <a class="wallet-action wallet-action--ghost" href="/customer/shop.html">Go to shop</a>
+            </div>
+          </article>
+          <article class="metric-card metric-card--gold wallet-due-card">
+            <div class="card-heading"><span class="card-icon" aria-hidden="true">◷</span><span>Next payment due</span></div>
+            <strong id="wallet-due">Loading…</strong>
+            <p id="wallet-due-note"></p>
+            <span class="wallet-countdown" id="wallet-countdown" hidden></span>
+          </article>
+          <article class="metric-card wallet-stats-card">
+            <div class="card-heading"><span class="card-icon" aria-hidden="true">◎</span><span>At a glance</span></div>
+            <dl class="wallet-stats">
+              <div><dt>Total purchases</dt><dd id="wallet-total-purchases">—</dd></div>
+              <div><dt>Paid to date</dt><dd id="wallet-total-paid">—</dd></div>
+              <div><dt>Open purchases</dt><dd id="wallet-open-count">—</dd></div>
+              <div><dt>Payment terms</dt><dd id="wallet-payterm">—</dd></div>
+            </dl>
+          </article>
+        </section>
+        <div class="wallet-main">
+          <section class="panel wallet-plans" aria-labelledby="wallet-plans-title">
+            <header class="wallet-panel-heading">
+              <div><p class="eyebrow">Installments</p><h2 id="wallet-plans-title">Payment plans</h2></div>
+              <span class="data-chip" id="wallet-plans-count">0 active</span>
+            </header>
+            <div id="wallet-plans" class="wallet-plan-list"></div>
+          </section>
+          <div class="wallet-side">
+          <section class="panel wallet-chart" aria-labelledby="wallet-spend-title">
+            <header class="wallet-panel-heading">
+              <div><p class="eyebrow">Spending</p><h2 id="wallet-spend-title">Recent purchases</h2></div>
+              <span class="wallet-legend"><span><i class="is-paid"></i>Paid</span><span><i class="is-unpaid"></i>Unpaid</span></span>
+            </header>
+            <ul id="wallet-spend-chart" class="wallet-chart-list"></ul>
+          </section>
+          <section class="panel wallet-soon" aria-labelledby="wallet-soon-title">
+            <header class="wallet-panel-heading">
+              <div><p class="eyebrow">Schedule</p><h2 id="wallet-soon-title">Coming up</h2></div>
+              <a class="wallet-text-link" href="/customer/wallet.html?tab=bills">All bills</a>
+            </header>
+            <ul id="wallet-soon-list" class="wallet-timeline"></ul>
+            <p id="wallet-soon-empty" class="portal-inline-status" hidden>Nothing due. You're all caught up.</p>
+          </section>
+          </div>
+        </div>
+        <section class="panel wallet-recent" aria-labelledby="wallet-recent-title">
+          <header class="wallet-panel-heading">
+            <div><p class="eyebrow">Latest activity</p><h2 id="wallet-recent-title">Recent purchases</h2></div>
+            <a class="wallet-text-link" href="/customer/wallet.html?tab=history">View history</a>
+          </header>
+          <div id="wallet-purchases" class="portal-sales-list"></div>
+        </section>
+      </div>
+
+      <div id="wallet-bills" class="wallet-view" hidden>
+        <section class="wallet-strip" aria-label="Billing summary">
+          <article class="metric-card metric-card--dark">
+            <div class="card-heading"><span class="card-icon" aria-hidden="true">$</span><span>Outstanding balance</span></div>
+            <strong id="customer-outstanding-balance" aria-live="polite">Loading…</strong>
+            <p class="portal-recorded-note">Recorded by HOPE, not estimated in your browser.</p>
+          </article>
+          <article class="metric-card">
+            <div class="card-heading"><span class="card-icon" aria-hidden="true">✓</span><span>Paid to date</span></div>
+            <strong id="bills-paid">—</strong>
+            <p id="bills-paid-note">Across all purchases</p>
+          </article>
+          <article class="metric-card metric-card--gold">
+            <div class="card-heading"><span class="card-icon" aria-hidden="true">◷</span><span>Next payment</span></div>
+            <strong id="bills-next">—</strong>
+            <p id="bills-next-note"></p>
+          </article>
+        </section>
+        <p id="balance-loading" class="portal-inline-status" role="status">Loading your recorded balance…</p>
+        <div class="wallet-main wallet-main--bills">
+          <section class="panel wallet-upcoming" aria-labelledby="wallet-upcoming-title">
+            <header class="wallet-panel-heading">
+              <div><p class="eyebrow">Schedule</p><h2 id="wallet-upcoming-title">Upcoming payments</h2></div>
+            </header>
+            <p id="wallet-upcoming-status" class="portal-inline-status" role="status">Loading upcoming payments…</p>
+            <ul id="wallet-upcoming-list" class="wallet-timeline"></ul>
+          </section>
+          <section class="panel portal-payment-history" aria-labelledby="payments-heading">
+            <header class="wallet-panel-heading">
+              <div><p class="eyebrow">Recorded transactions</p><h2 id="payments-heading">Payment history</h2></div>
+              <div class="wallet-heading-tools">
+                <span id="customer-payments-count" class="data-chip" aria-live="polite"></span>
+                <button type="button" class="wallet-tool-button" id="payments-export">Download CSV</button>
+              </div>
+            </header>
+            <label class="wallet-search"><span class="sr-only">Search payments</span><input id="payments-search" type="search" placeholder="Search by receipt or sale number" /></label>
+            <p id="payments-loading" class="portal-inline-status" role="status">Loading your recorded payments…</p>
+            <div id="payments-empty" class="portal-empty-state" hidden>
+              <span class="portal-empty-icon" aria-hidden="true">↗</span>
+              <h3>No payments recorded</h3>
+              <p>Payments will appear here after they have been recorded by HOPE.</p>
+            </div>
+            <div class="portal-table-wrap" id="payments-table-wrap" hidden>
+              <table class="portal-sales-table wallet-table">
+                <thead><tr><th scope="col">Receipt</th><th scope="col">Sale</th><th scope="col">Payment date</th><th scope="col">Amount</th></tr></thead>
+                <tbody id="customer-payments"></tbody>
+              </table>
+            </div>
+            <p id="payments-nomatch" class="portal-inline-status" hidden>No payments match your search.</p>
+            <button id="customer-payments-load-more" class="portal-load-more" type="button" hidden>Load more payments</button>
+          </section>
+        </div>
+      </div>
+
+      <div id="wallet-history" class="wallet-view" hidden>
+        <section class="panel wallet-history" aria-labelledby="sales-heading">
+          <header class="wallet-panel-heading">
+            <div><p class="eyebrow">Your transactions</p><h2 id="sales-heading">Purchase history</h2></div>
+            <div class="wallet-heading-tools">
+              <span id="sales-count" class="data-chip" aria-live="polite"></span>
+              <button type="button" class="wallet-tool-button" id="sales-export">Download CSV</button>
+            </div>
+          </header>
+          <div class="wallet-history-tools">
+            <label class="wallet-search"><span class="sr-only">Search purchases</span><input id="sales-search" type="search" placeholder="Search by product or sale number" /></label>
+            <div class="wallet-segments" role="group" aria-label="Show purchases">
+              <button type="button" data-sales-filter="all" aria-pressed="true">All</button>
+              <button type="button" data-sales-filter="open" aria-pressed="false">With balance</button>
+              <button type="button" data-sales-filter="paid" aria-pressed="false">Paid in full</button>
+            </div>
+          </div>
+          <p id="sales-loading" class="portal-inline-status" role="status">Loading your sales…</p>
+          <div id="sales-empty" class="portal-empty-state" hidden>
+            <span class="portal-empty-icon" aria-hidden="true">↗</span>
+            <h3>No sales yet</h3>
+            <p>When a sale is recorded for your account, it will appear here.</p>
+          </div>
+          <div id="sales-list" class="portal-sales-list" aria-live="polite"></div>
+          <p id="sales-nomatch" class="portal-inline-status" hidden>No purchases match these filters.</p>
+          <button id="sales-load-more" class="portal-load-more" type="button" hidden>Load more sales</button>
+        </section>
+      </div>
+      <p class="portal-message" id="portal-message" role="alert"></p>
+      <footer class="portal-footer">HOPE, Inc. <span aria-hidden="true">·</span> Customer services</footer>
+      </div>
+    </main>
+    <script src="/frontend/shared/navigation/navigation.js"></script>
+    <script src="/frontend/shared/api/auth.js"></script>
+    <script src="/frontend/customer/portal.js"></script>
+    <script src="/frontend/customer/product-image.js?v=model-art-2"></script>
+    <script src="/frontend/customer/sales.js"></script>
+  </body>
+</html>

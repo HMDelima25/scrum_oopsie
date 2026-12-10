@@ -53,6 +53,10 @@ async function createDatabase() {
   await pg.exec((await fs.readFile(path.join(__dirname,'../../database/migrations/20261201002400_customer_portal_profile.sql'),'utf8')).split('-- migrate:down')[0]);
   await pg.exec((await fs.readFile(path.join(__dirname,'../../database/migrations/20261207002500_customer_role_compatibility.sql'),'utf8')).split('-- migrate:down')[0]);
   await pg.exec((await fs.readFile(path.join(__dirname,'../../database/migrations/20261208002600_customer_payment_history.sql'),'utf8')).split('-- migrate:down')[0]);
+  await pg.exec(await fs.readFile(path.join(__dirname,'../../database/migrations/20261210002800_customer_shop_orders.sql'),'utf8'));
+  await pg.exec(await fs.readFile(path.join(__dirname,'../../database/migrations/20261210002900_customer_shop_product_images.sql'),'utf8'));
+  await pg.exec(await fs.readFile(path.join(__dirname,'../../database/migrations/20261210003000_customer_shop_model_images.sql'),'utf8'));
+  await pg.exec((await fs.readFile(path.join(__dirname,'../../database/migrations/20261210003100_sale_payment_terms.sql'),'utf8')).split('-- migrate:down')[0]);
   const db = {
     pg,
     from(table) {
