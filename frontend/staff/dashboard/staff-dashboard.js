@@ -50,7 +50,11 @@
       $('#staff-recent').innerHTML=recent.slice(0,8).map(([name,moduleName,reference,date])=>`<tr><td><strong>${escape(name)}</strong></td><td>${escape(moduleName)}</td><td>${escape(reference)}</td><td><span class="status status--success">Active</span></td><td>${escape(String(date||'—').slice(0,10))}</td></tr>`).join('');
       $('#staff-recent-empty').hidden=recent.length>0;
       const allowedGroups={operations:can(user,'customers.view')||can(user,'products.view')||can(user,'sales.view'),people:can(user,'hr.view'),finance:can(user,'sales.view')};
-      document.querySelectorAll('[data-right-group]').forEach(tab=>{if(allowedGroups[tab.dataset.rightGroup])return;const section=document.querySelector(`.dashboard-view[data-view="${tab.dataset.tab}"]`);if(section){section.innerHTML='<article class="panel"></article>';lock(section.firstElementChild,tab.textContent.trim());}});
+      document.querySelectorAll('[data-right-group]').forEach(tab=>{
+        if(allowedGroups[tab.dataset.rightGroup])return;
+        document.querySelector(`.dashboard-view[data-view="${tab.dataset.tab}"]`)?.remove();
+        tab.remove();
+      });
       document.querySelectorAll('#staff-dashboard-tabs button').forEach(button=>button.onclick=()=>{document.querySelectorAll('#staff-dashboard-tabs button').forEach(item=>{item.classList.toggle('is-active',item===button);item.setAttribute('aria-selected',String(item===button));});document.querySelectorAll('.dashboard-view[data-view]').forEach(section=>section.hidden=section.dataset.view!==button.dataset.tab);});
       if(allowedGroups.operations){
         if(!can(user,'customers.view')){lock(document.querySelector('[data-operation="customers"]'),'Customers');lock(document.querySelector('#customer-terms-panel'),'Account mix');}else{$('#operations-customers').textContent=records.customers.length;distribution(grouped(records.customers,'payterm'),'#terms-list','#terms-donut');}

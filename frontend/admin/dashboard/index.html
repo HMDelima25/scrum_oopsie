@@ -65,7 +65,6 @@
           <article class="metric-card metric-card--dark" data-area="operations">
             <div class="card-heading"><span class="card-icon">↗</span><span>Net sales</span><button type="button" aria-label="Sales card options">•••</button></div>
             <strong id="metric-sales">$0</strong><p id="metric-sales-note">Loading records…</p>
-            <div class="mini-bars" aria-hidden="true"><i style="--h:42%"></i><i style="--h:61%"></i><i style="--h:48%"></i><i style="--h:78%"></i><i style="--h:68%"></i><i style="--h:92%"></i></div>
           </article>
           <article class="metric-card metric-card--gold" data-area="finance">
             <div class="card-heading"><span class="card-icon">₱</span><span>Outstanding</span><button type="button" aria-label="Outstanding card options">•••</button></div>
@@ -103,7 +102,6 @@
             <header class="panel-header"><div><p class="eyebrow">Recent records</p><h2>Latest activity</h2></div><button class="text-button" id="view-all" type="button">View all</button></header>
             <div class="table-wrap"><table><thead><tr><th>Record</th><th>Module</th><th>Owner</th><th>Status</th><th>Source date</th></tr></thead><tbody id="activity-body"></tbody></table></div>
           </article>
-          <article class="panel product-sales-report-panel" data-product-sales-report data-area="operations"></article>
         </section>
 
         <section class="dashboard-view insight-view" data-view="operations" hidden aria-label="Operations dashboard">
@@ -144,6 +142,7 @@
             <article class="panel finance-trend-panel"><header class="panel-header"><div><p class="eyebrow">Collections</p><h2>Monthly payment trend</h2></div><span class="data-chip">Saved payment dates</span></header><div class="trend-chart" id="monthly-payment-chart" aria-label="Monthly payment totals from the Live records"></div></article>
             <article class="panel distribution-panel"><header class="panel-header"><div><p class="eyebrow">Coverage</p><h2>Collection rate</h2></div><span class="data-chip">All records</span></header><div class="donut-layout"><div class="donut donut--finance" id="collection-donut" role="img" aria-label="Collection rate"><span id="collection-rate-label">0%</span></div><div class="collection-copy"><strong id="collection-gap">$0</strong><span>remaining balance</span><p>Payments are compared with saved sales records.</p></div></div></article>
             <article class="panel insight-table-panel"><header class="panel-header"><div><p class="eyebrow">Payment quick view</p><h2>Latest receipts</h2></div><span class="data-chip">Live records</span></header><div class="table-wrap"><table><thead><tr><th>Receipt</th><th>Transaction</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead><tbody id="finance-table"></tbody></table></div></article>
+            <article class="panel product-sales-report-panel" data-product-sales-report data-area="finance"></article>
           </div>
         </section>
       </section>

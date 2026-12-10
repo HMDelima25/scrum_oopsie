@@ -62,7 +62,7 @@ const origin = `http://127.0.0.1:${port}`;
         "INSERT INTO employee(empno,firstname,lastname,hiredate) VALUES('BS001','Browser','Seller','2020-01-01')",
       );
       await state.db.pg.query(
-        "INSERT INTO product(prodcode,description,unit) VALUES('BS001A','Portal Test Item','ea')",
+        "INSERT INTO product(prodcode,description,unit,shop_model_image) VALUES('BS001A','Portal Test Item','ea',2)",
       );
       await state.db.pg.query(
         "INSERT INTO pricehist(prodcode,effdate,unitprice) VALUES('BS001A','2026-01-01',10)",

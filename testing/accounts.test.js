@@ -54,6 +54,25 @@ test('Username, email and Google authentication guards',async t=>{
   const r=await req('/api/auth/google/callback?code=forged-code');assert.equal(r.status,302);assert.match(r.location,/authMessage=/);assert.ok(!r.location.includes('dashboard'));
   assert.equal((await req('/api/auth/me')).status,401);
  });
+ await t.test('a new Google email must choose Customer or Employee before an account exists',async()=>{
+  await req('/api/auth/logout','POST',{});
+  assert.equal((await req('/api/auth/google/pending')).status,400);
+  assert.equal((await req('/api/auth/google/register','POST',{accountType:'customer'})).status,400);
+  const {googleRegister,googlePending}=require('../backend/src/lib/oauth');
+  const call=async(fn,session,body)=>{let status=200,payload;const res={status(code){status=code;return res;},json(data){payload=data;return res;}};
+   let error;try{await fn({session:Object.assign(session,{save:cb=>cb()}),body,app:{locals:{db}}},res);}catch(e){error=e;}return{status:error?.status??status,payload,error};};
+  const pending=()=>({googlePending:{subject:'google-new-subject',email:'fresh@example.test',name:'Fresh Person',reuseId:null,expires:Date.now()+60000}});
+  assert.equal((await call(googlePending,pending())).payload.data.email,'fresh@example.test');
+  assert.equal((await call(googleRegister,pending(),{accountType:'admin'})).status,400);
+  assert.equal((await db.pg.query("SELECT count(*)::int n FROM users WHERE email='fresh@example.test'")).rows[0].n,0);
+  const expired=pending();expired.googlePending.expires=Date.now()-1;
+  assert.equal((await call(googleRegister,expired,{accountType:'customer'})).status,400);
+  const session=pending();const made=await call(googleRegister,session,{accountType:'customer'});
+  assert.equal(made.status,201);assert.equal(made.payload.data.account_type,'customer');assert.equal(session.googlePending,undefined);
+  const row=(await db.pg.query("SELECT u.status,u.role,u.account_type,i.subject FROM users u JOIN auth_identity i ON i.user_id=u.id WHERE u.email='fresh@example.test'")).rows[0];
+  assert.deepEqual(row,{status:'pending',role:'user',account_type:'customer',subject:'google-new-subject'});
+  assert.equal((await call(googleRegister,pending(),{accountType:'employee'})).status,409);
+ });
  await t.test('Google identities are private and links do not auto-grant application approval',async()=>{
   const row=(await db.pg.query(`SELECT id,status FROM users WHERE username='new-user'`)).rows[0];
   const linked=await db.rpc('hope_attach_identity',{p_user:row.id,p_subject:'verified-provider-subject'});assert.equal(linked.error,null);

@@ -22,24 +22,32 @@
 
   function reportMarkup() {
     return `
-      <header class="panel-header product-sales-heading">
-        <div><p class="eyebrow">Product performance</p><h2>Sales by product</h2></div>
+      <header class="product-sales-heading">
+        <div class="product-sales-title">
+          <p class="eyebrow">Product performance</p><h2>Sales by product</h2>
+          <p class="product-sales-note">Revenue uses the price in effect on each sale date. The current unit price is shown separately.</p>
+        </div>
         <div class="product-sales-controls">
           <label class="product-sales-search"><span>Search products</span><input type="search" aria-label="Search products by name or code" placeholder="Product name or code"></label>
           <label class="product-sales-filter"><span>Customer/company</span><select aria-label="Filter by company"><option value="">All companies</option></select></label>
         </div>
       </header>
-      <p class="product-sales-note">Recorded sales value uses the effective price on each sale date. Current unit price is shown separately.</p>
       <p class="product-sales-status" role="status" aria-live="polite">Loading product sales…</p>
       <p class="product-sales-empty" role="status" aria-live="polite" hidden></p>
       <div class="product-sales-content" hidden>
-        <div class="product-sales-chart" role="list" aria-label="Recorded sales revenue by product"></div>
-        <div class="table-wrap">
-          <table class="product-sales-table">
-            <thead><tr><th>Product</th><th>Units sold</th><th>Sales</th><th>Recorded revenue</th><th>Current unit price</th></tr></thead>
-            <tbody></tbody>
-          </table>
-        </div>
+        <section class="product-sales-cell product-sales-cell--chart" aria-label="Revenue by product">
+          <h3 class="product-sales-cell-title">Revenue by product</h3>
+          <div class="product-sales-chart" role="list" aria-label="Recorded sales revenue by product"></div>
+        </section>
+        <section class="product-sales-cell product-sales-cell--table" aria-label="Product details">
+          <h3 class="product-sales-cell-title">Product details</h3>
+          <div class="table-wrap">
+            <table class="product-sales-table">
+              <thead><tr><th>Product</th><th>Units sold</th><th>Sales</th><th>Recorded revenue</th><th>Current unit price</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
         <p class="product-sales-missing" hidden></p>
       </div>`;
   }
@@ -329,7 +337,11 @@
     const onVisible = () => {
       if (!document.hidden && root.isConnected) loadCompact(root);
     };
+    const onChanged = () => {
+      if (root.isConnected) loadCompact(root);
+    };
     document.addEventListener("hope:sales-rows", onRows);
+    document.addEventListener("hope:sales-changed", onChanged);
     document.addEventListener("visibilitychange", onVisible);
     loadCompact(root);
     refreshTimer = setInterval(() => {
@@ -341,6 +353,7 @@
         clearInterval(refreshTimer);
         activeRequest?.abort();
         document.removeEventListener("hope:sales-rows", onRows);
+        document.removeEventListener("hope:sales-changed", onChanged);
         document.removeEventListener("visibilitychange", onVisible);
       },
       { once: true },

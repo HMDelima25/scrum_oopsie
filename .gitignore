@@ -2,4 +2,11 @@ node_modules/
 test-results/
 playwright-report/
 .env
-.DS_Store   
+.DS_Store
+.env.*
+!.env.example
+var/
+.documentation/evidence/
+*.log
+tmp/
+.files/.plans/pull-request-issue-list.md
