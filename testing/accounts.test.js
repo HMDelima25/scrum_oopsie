@@ -41,6 +41,9 @@ test('Username, email and Google authentication guards',async t=>{
   r=await req('/api/auth/verify-registration-code','POST',{code:messages.at(-1).text.match(/code is (\d{6})/)[1]});
   assert.equal(r.status,201);assert.equal(r.data.data.username,'new-user');assert.equal(r.data.data.status,'pending');assert.equal(r.data.data.role,'user');
   const row=(await db.pg.query(`SELECT * FROM users WHERE username='new-user'`)).rows[0];assert.ok(await bcrypt.compare('A-real-test-password-1',row.password_hash));assert.equal(r.data.data.password_hash,undefined);
+  const profile=(await db.pg.query("SELECT name,rights FROM permission_role WHERE id=$1",[row.permission_role_id])).rows[0];
+  assert.equal(profile.name,'Staff');
+  assert.deepEqual(row.rights,profile.rights);
   assert.equal((await req('/api/auth/login','POST',{identifier:'new-user',password:'A-real-test-password-1'})).status,403);
   await db.pg.query(`UPDATE users SET status='approved' WHERE username='new-user'`);
   assert.equal((await req('/api/auth/login','POST',{email:'new@example.test',password:'A-real-test-password-1'})).status,200);
