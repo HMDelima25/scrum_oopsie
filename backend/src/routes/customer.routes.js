@@ -2,6 +2,8 @@ const router = require("express").Router();
 const {
   requireUser,
   requireCustomerAccount,
+  loadCustomerRecord,
+  requireLinkedCustomerRecord,
 } = require("../middleware/auth.middleware");
 const { wrap, check, HttpError, object, text } = require("../lib/http");
 
@@ -71,7 +73,9 @@ router.get("/shop/:product", wrap(async (req, res) => {
   res.json({ status: "success", data });
 }));
 
-router.post("/shop/:product/orders", wrap(async (req, res) => {
+router.use(loadCustomerRecord);
+
+router.post("/shop/:product/orders", requireLinkedCustomerRecord, wrap(async (req, res) => {
   const code = text(req.params.product, "Product code", 6);
   const { id, quantity, unitPrice, paymentMode = "cod", installmentDays = null } = object(req.body);
   if (!["cod", "installment"].includes(paymentMode)
@@ -110,6 +114,7 @@ function pagination(query, resource) {
 
 router.get(
   "/profile",
+  requireLinkedCustomerRecord,
   wrap(async (req, res) => {
     res.json({ status: "success", data: req.customerRecord });
   }),
@@ -119,6 +124,7 @@ router.get(
   "/sales",
   wrap(async (req, res) => {
     const { limit, offset } = pagination(req.query, "sales");
+    if (!req.customerRecord) return res.json({ status: "success", data: [], count: 0, limit, offset });
     const result = await req.app.locals.db
       .from("sales_balance")
       .select("transno,salesdate,total,paid,balance,payment_mode,installment_days", { count: "exact" })
@@ -141,6 +147,12 @@ router.get(
   wrap(async (req, res) => {
     const db = req.app.locals.db;
     const customer = req.customerRecord;
+    const today = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+    if (!customer) return res.json({ status: "success", data: {
+      outstanding_balance: null, has_unpaid_sales: false, next_due: null, today, payterm: null,
+      totals: { purchases: 0, paid: 0, open_purchases: 0, purchases_count: 0 },
+      months: [], plans: [], upcoming_payments: [], recent_purchases: [],
+    } });
     const [balance, oldest, recent, schedule, totals, plans] = await Promise.all([
       db.from("customer_balance").select("outstanding_balance").eq("custno", customer.custno).maybeSingle(),
       db.from("sales_balance").select("transno,salesdate,balance").eq("custno", customer.custno)
@@ -176,7 +188,6 @@ router.get(
       monthMap.set(month, entry);
     }
     const months = [...monthMap.values()].sort((left, right) => left.month.localeCompare(right.month));
-    const today = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
     const planMap = new Map();
     for (const row of check(plans)) {
       if (Number(row.paid) >= Number(row.total)) continue;
@@ -225,6 +236,7 @@ router.get(
 
 router.get(
   "/balance",
+  requireLinkedCustomerRecord,
   wrap(async (req, res) => {
     const balance = check(
       await req.app.locals.db
@@ -245,6 +257,7 @@ router.get(
   "/payments",
   wrap(async (req, res) => {
     const { limit, offset } = pagination(req.query, "payments");
+    if (!req.customerRecord) return res.json({ status: "success", data: [], count: 0, limit, offset });
     const result = await req.app.locals.db
       .from("customer_payment_history")
       .select("orno,transno,paydate,amount", { count: "exact" })
@@ -264,6 +277,7 @@ router.get(
 
 router.get(
   "/sales/:transno",
+  requireLinkedCustomerRecord,
   wrap(async (req, res) => {
     const transno = text(req.params.transno, "Sales transaction", 8);
     const sale = check(
@@ -324,6 +338,7 @@ router.get(
 
 router.patch(
   "/profile",
+  requireLinkedCustomerRecord,
   wrap(async (req, res) => {
     const body = object(req.body);
     if (

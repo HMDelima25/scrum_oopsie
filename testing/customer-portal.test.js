@@ -82,7 +82,19 @@ test("Customer portal APIs require the linked account and only expose its own pr
     const item = "/api/customer/shop/SHOP01";
     assert.equal((await request(null, item)).status, 401);
     assert.equal((await request(employee.cookie, item)).status, 403);
-    assert.equal((await request(unlinked.cookie, item)).status, 403);
+    assert.equal((await request(unlinked.cookie, item)).body.data.prodcode, "SHOP01");
+    const unlinkedShop = await request(unlinked.cookie, "/api/customer/shop");
+    assert.equal(unlinkedShop.status, 200);
+    assert.ok(unlinkedShop.body.data.some((product) => product.prodcode === "SHOP01"));
+    const emptyWallet = await request(unlinked.cookie, "/api/customer/wallet");
+    assert.equal(emptyWallet.status, 200);
+    assert.equal(emptyWallet.body.data.outstanding_balance, null);
+    assert.deepEqual(emptyWallet.body.data.months, []);
+    for (const path of ["/api/customer/sales", "/api/customer/payments"]) {
+      const empty = await request(unlinked.cookie, path);
+      assert.equal(empty.status, 200);
+      assert.deepEqual(empty.body.data, []);
+    }
     const listing = await request(customerOne.cookie, "/api/customer/shop?limit=100");
     assert.equal(listing.status, 200);
     assert.ok(listing.body.data.some((product) => product.prodcode === "SHOP01"));
@@ -97,6 +109,7 @@ test("Customer portal APIs require the linked account and only expose its own pr
     assert.equal((await submit0({ ...order, installmentDays: 20 })).status, 400);
     assert.equal((await submit0({ ...order, paymentMode: "card" })).status, 400);
     const submit = (cookie, body) => request(cookie, item + "/orders", "POST", body);
+    assert.equal((await submit(unlinked.cookie, order)).status, 403);
     assert.equal((await submit(customerOne.cookie, order)).status, 409);
     assert.equal(Number((await request(customerOne.cookie, item)).body.data.unitprice), 12.5);
     order.unitPrice = 12.5;

@@ -115,6 +115,7 @@
   let quote;
   let pending;
   let renderedProduct;
+  let checkoutEnabled = false;
   const term = find("order-term");
   const modeInputs = [...dialog.querySelectorAll('[name="payment_mode"]')];
   const paymentMode = () => modeInputs.find((input) => input.checked)?.value ?? "cod";
@@ -138,8 +139,13 @@
   modeInputs.forEach((input) => input.addEventListener("change", showTerm));
   term.addEventListener("change", updateQuote);
   // The customer's payment terms preset the choice; they can still pick the other one.
-  fetch("/api/customer/profile", { credentials: "same-origin" }).then((response) => response.ok ? response.json() : null)
+  fetch("/api/customer/profile", { credentials: "same-origin" }).then((response) => {
+    find("shop-checkout-status").hidden = response.status !== 403;
+    return response.ok ? response.json() : null;
+  })
     .then((body) => {
+      checkoutEnabled = Boolean(body?.data);
+      buy.disabled = !checkoutEnabled || product?.unitprice == null;
       const payterm = body?.data?.payterm;
       if (!payterm || pending) return;
       const installment = payterm !== "COD";
@@ -161,7 +167,7 @@
     find("product-details").textContent = product.unit ? "Unit: " + product.unit : "";
     find("product-price").textContent = priceText(product.unitprice);
     find("shop-product").hidden = false;
-    buy.disabled = product.unitprice == null;
+    buy.disabled = !checkoutEnabled || product.unitprice == null;
     message.textContent = "";
   }
 
