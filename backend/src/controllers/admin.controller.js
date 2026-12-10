@@ -2,7 +2,7 @@ const { check, HttpError, text, email, object } = require("../lib/http");
 const { normalizeRights } = require("../lib/permissions");
 const { issueToken } = require("../lib/tokens");
 const safe =
-  "id,username,email,name,status,role,rights,permission_role_id,account_type,customer_custno,created_at,is_deleted,updated_at";
+  "id,username,email,name,status,role,rights,permission_role_id,account_type,created_at,is_deleted,updated_at";
 async function target(req) {
   const user = check(
     await req.app.locals.db
@@ -106,6 +106,22 @@ async function toggleUserStatus(req, res) {
   const data = await mutate(req, "update", { status }, { id: req.params.id });
   res.json({ status: "success", data });
 }
+async function archiveUser(req, res) {
+  const account = await target(req);
+  if (account.id === req.user.id || account.role === "superadmin")
+    throw new HttpError(403, "This account cannot be archived.");
+  if (req.get("if-match") && req.get("if-match") !== JSON.stringify(account.updated_at))
+    throw new HttpError(409, "This account changed. Reopen it before archiving.");
+  check(await req.app.locals.db.rpc("hope_mutate_checked", {
+    p_actor: req.user.id,
+    p_table: "users",
+    p_operation: "update",
+    p_key: { id: account.id },
+    p_data: { status: "blocked", is_deleted: true },
+    p_expected: account.updated_at,
+  }));
+  res.json({ status: "success" });
+}
 async function getUserRights(req, res) {
   const u = await target(req);
   res.json({ status: "success", data: u.rights });
@@ -148,32 +164,8 @@ async function linkCustomerAccount(req, res) {
   );
   res.json({ status: "success", data });
 }
-async function getCustomerRecordForLink(req, res) {
-  const custno = text(req.params.custno, "Customer number", 5);
-  const customer = check(
-    await req.app.locals.db
-      .from("customer")
-      .select("custno,custname,is_deleted")
-      .eq("custno", custno)
-      .maybeSingle(),
-  );
-  if (!customer || customer.is_deleted)
-    throw new HttpError(404, "Active customer record not found.");
-  const linkedAccount = check(
-    await req.app.locals.db
-      .from("users")
-      .select("id")
-      .eq("customer_custno", custno)
-      .maybeSingle(),
-  );
-  if (linkedAccount)
-    throw new HttpError(409, "This customer record is already linked to an account.");
-  res.json({
-    status: "success",
-    data: { custno: customer.custno, custname: customer.custname },
-  });
-}
 module.exports = {
+  archiveUser,
   getUsersList,
   addUser,
   updateUser,
@@ -182,5 +174,4 @@ module.exports = {
   updateUserRights,
   inviteUser,
   linkCustomerAccount,
-  getCustomerRecordForLink,
 };

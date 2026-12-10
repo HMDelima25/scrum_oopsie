@@ -103,13 +103,21 @@ class Query {
   }
   ilike(k,v){this.filters.push([k,v,"ILIKE"]);return this;}
   gte(k,v){this.filters.push([k,v,">="]);return this;}
+  gt(k,v){this.filters.push([k,v,">"]);return this;}
   is(k,v){this.filters.push([k,v,"IS"]);return this;}
   not(k,op,v){if(op!=="is")throw new Error("Unsupported test operator");this.filters.push([k,v,"IS NOT"]);return this;}
   or(expression){
     const parts=[];let start=0,quote=false,escaped=false;
     for(let i=0;i<expression.length;i++){const ch=expression[i];if(escaped){escaped=false;continue;}if(ch==="\\"){escaped=true;continue;}if(ch==='"')quote=!quote;if(ch===','&&!quote){parts.push(expression.slice(start,i));start=i+1;}}
     parts.push(expression.slice(start));
-    this.orFilters=parts.map(part=>{const match=part.match(/^([a-z_]+)\.ilike\.(".*")$/);if(!match)throw new Error("Unsupported test OR filter");return [match[1],JSON.parse(match[2])];});return this;
+    const filters = parts.map((part) => {
+      const match = part.match(/^([a-z_]+)\.(ilike|eq|is)\.(.+)$/);
+      if (!match) throw new Error("Unsupported test OR filter");
+      const [, field, operator, value] = match;
+      return [field, operator, operator === "ilike" ? JSON.parse(value) : value];
+    });
+    (this.orFilters ??= []).push(filters);
+    return this;
   }
   order(k, { ascending = true } = {}) {
     this.orders.push(`${identifier(k)} ${ascending ? "ASC" : "DESC"}`);
@@ -198,7 +206,15 @@ class Query {
                 : ["IS","IS NOT"].includes(op) ? `${identifier(k)} ${op} NULL` : `${identifier(k)} ${op} ${bind(v)}`,
             )
             .join(" AND ");
-      if(this.orFilters?.length){sql+=(this.filters.length?" AND ":" WHERE ")+"("+this.orFilters.map(([k,v])=>`${identifier(k)} ILIKE ${bind(v)}`).join(" OR ")+")";}
+      if (this.orFilters?.length) {
+        const conditions = this.orFilters.map((filters) => "(" + filters.map(([field, operator, value]) => {
+          if (operator === "is" && value === "null") return `${identifier(field)} IS NULL`;
+          if (operator === "eq") return `${identifier(field)} = ${bind(value)}`;
+          if (operator === "ilike") return `${identifier(field)} ILIKE ${bind(value)}`;
+          throw new Error("Unsupported test OR filter");
+        }).join(" OR ") + ")");
+        sql += (this.filters.length ? " AND " : " WHERE ") + conditions.join(" AND ");
+      }
       let exactCount;
       if(this.mode==="select"&&this.options?.count==="exact")exactCount=Number((await this.pg.query(sql.replace(/^SELECT .*? FROM /,"SELECT count(*) AS n FROM "),params)).rows[0].n);
       if (this.mode === "select") {

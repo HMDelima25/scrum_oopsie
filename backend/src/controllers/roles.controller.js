@@ -4,6 +4,7 @@ const columns='id,name,description,rights,status,built_in,created_at,updated_at'
 function expected(req){if(!req.get('if-match'))return null;let value;try{value=JSON.parse(req.get('if-match'));}catch{throw new HttpError(400,'Invalid role version.');}if(typeof value!=='string'||!Number.isFinite(Date.parse(value)))throw new HttpError(400,'Invalid role version.');return value;}
 async function list(req,res){
  let q=req.app.locals.db.from('permission_role').select(columns,{count:'exact'});
+ if(req.query.account_roles==='true')q=q.or('built_in.is.null,built_in.eq.admin');
  const status=req.query.status||'active';if(!['active','inactive','all'].includes(status))throw new HttpError(400,'Unknown role status.');if(status!=='all')q=q.eq('status',status);
  q=require('../lib/table-query')(q,req.query,'roles',['id','name','description','status','created_at','updated_at'],['id'],req.user);
  const limit=Math.min(200,Math.max(1,parseInt(req.query.limit)||50)),offset=Math.max(0,parseInt(req.query.offset)||0);

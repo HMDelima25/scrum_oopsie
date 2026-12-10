@@ -17,7 +17,9 @@
     navigating=true;
     const frame=document.querySelector('.dashboard-shell');
     try{
-      const response=await fetch(url.href);if(!response.ok)throw new Error('Workspace could not be opened.');
+      const response=await fetch(url.href);
+      if(response.status===403 || response.redirected){location.assign(url.href);return;}
+      if(!response.ok)throw new Error('Workspace could not be opened.');
       const page=new DOMParser().parseFromString(await response.text(),'text/html');
       // Fetch first, so the current workspace remains visible during navigation.
       document.dispatchEvent(new Event('hope:leave'));
