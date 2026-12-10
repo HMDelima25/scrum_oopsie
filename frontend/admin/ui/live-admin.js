@@ -445,7 +445,7 @@
     const filtered = rows;
     const fields =
       view === "roles" ? ["name","description","members","permission_count","status"] : view === "users"
-        ? ["name", "username", "email", "account_type", "customer_custno", "role", "permission_role", "status"]
+        ? ["name", "username", "email", "account_type", "customer_custno", "role", "status"]
         : [
             ...new Set([
               ...cfg().pk,
