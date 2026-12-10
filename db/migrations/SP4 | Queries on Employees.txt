@@ -1,0 +1,1 @@
+Added report queries for a masterlist, active/all employees, and their job history.
