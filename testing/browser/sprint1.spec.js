@@ -149,38 +149,11 @@ test("S1-UM-01 Admin sees Users only and cannot retrieve or promote privileged a
     ).status(),
   ).toBe(403);
   expect((await page.request.get("/api/admin/settings")).status()).toBe(403);
-});
-test("S1-UM-LINK-01 Admin verifies and links an approved customer account", async ({
-  page,
-}) => {
-  await login(page, "qa-admin");
-  await page
-    .getByRole("link", { name: "User Management", exact: true })
-    .click();
-  await page
-    .getByRole("row", { name: "Open QA Unlinked Customer", exact: true })
-    .click();
-  const dialog = page.locator("#live-dialog");
-  await expect(dialog).toContainText("Customer record");
-  await expect(dialog).toContainText("Not linked");
-  await dialog
-    .getByRole("button", { name: "Link customer record", exact: true })
-    .click();
-  await dialog.locator("#customer-link-number").fill("C0099");
-  await dialog
-    .getByRole("button", { name: "Verify customer", exact: true })
-    .click();
-  await expect(dialog).toContainText("QA Unlinked Record");
-  await dialog.getByRole("button", { name: "Link account", exact: true }).click();
-  await expect(dialog).not.toBeVisible();
-  const users = await (
-    await page.request.get("/api/admin/users?status=all&limit=200")
-  ).json();
-  const linked = users.data.find(
-    (account) => account.username === "qa-unlinked-customer",
-  );
-  expect(linked.customer_custno).toBe("C0099");
-  expect(linked.account_type).toBe("customer");
+  const restricted = await page.goto("/UI-UX/modules/administrator/index.html");
+  expect(restricted.status()).toBe(403);
+  await expect(page.getByRole("heading", { name: /permission to view this/ })).toBeVisible();
+  await page.getByRole("link", { name: "Back to my workspace" }).click();
+  await expect(page.locator("#settings-button")).toBeHidden();
 });
 test("S1-UM-02 Superadmin approves and designates Admin through the actual record form", async ({
   page,

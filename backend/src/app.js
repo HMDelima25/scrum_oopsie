@@ -93,31 +93,55 @@ module.exports = function createApp({
   const frontendPages = require("./config/frontend-pages.json");
   const {
     requireUser,
-    requireCustomerPortal,
+    requireCustomerAccount,
   } = require("./middleware/auth.middleware");
+  const { restrictedPage, workspaceFor } = require("./lib/workspace-page-access");
+  const pageSession = (req, res, next) => requireUser(req, res, (error) => {
+    if (error?.status === 401) return res.redirect("/UI-UX/index.html");
+    next(error);
+  });
   const requireCustomerPortalSession = (req, res, next) =>
     req.session.userId ? next() : res.redirect("/UI-UX/index.html");
   for (const [url, file] of Object.entries(frontendPages)) {
     if (file.startsWith("frontend/customer/")) {
       app.get("/" + file, (req, res) => res.redirect(url));
     } else if (file.endsWith("/index.html")) {
-      app.get("/" + file, (req, res) => res.redirect(url));
+      app.get(["/" + file, "/" + file.slice(0, -"index.html".length)], (req, res) =>
+        res.redirect(req.originalUrl.includes("?") ? url + req.originalUrl.slice(req.originalUrl.indexOf("?")) : url),
+      );
     }
   }
   app.get(
     ["/frontend/customer", "/frontend/customer/"],
     (req, res) => res.redirect("/customer/index.html"),
   );
-  app.use("/frontend", express.static(path.join(projectRoot, "frontend")));
   for (const [url, file] of Object.entries(frontendPages)) {
     if (file.startsWith("frontend/customer/")) {
       app.get(
         url,
         requireCustomerPortalSession,
-        requireUser,
-        requireCustomerPortal,
+        pageSession,
+        (req, res, next) => {
+          if (workspaceFor(req.user) !== "customer") return restrictedPage(res, req.user);
+          return requireCustomerAccount(req, res, (error) => {
+            if (error?.status === 403) return restrictedPage(res, req.user, { unlinked: true });
+            next(error);
+          });
+        },
         (req, res) => res.sendFile(path.join(projectRoot, file)),
       );
+    } else if (/^frontend\/(admin|staff|user)\//.test(file)) {
+      const expected = file.split("/")[1];
+      app.get(url, (req, res, next) => {
+        if (!req.session.userId) return res.sendFile(path.join(projectRoot, file));
+        return pageSession(req, res, next);
+      }, (req, res) => {
+        if (workspaceFor(req.user) !== expected
+          || (file === "frontend/admin/settings/index.html" && req.user.role !== "superadmin")) {
+          return restrictedPage(res, req.user);
+        }
+        res.set("Cache-Control", "private, no-store").sendFile(path.join(projectRoot, file));
+      });
     } else {
       app.get(url, (req, res) => res.sendFile(path.join(projectRoot, file)));
     }
