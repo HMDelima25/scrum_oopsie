@@ -997,7 +997,7 @@ document.addEventListener("input", (event) => {
       ? `<label class="field"><span>Access profile</span><select name="permission_role_id"><option value="">Custom permissions</option>${permissionProfiles
           .sort(roleOrder)
           .filter(profile=>roleFitsAccount(profile,row)&&(profile.status==="active"||profile.id===row.permission_role_id))
-          .map(profile=>`<option value="${h(profile.id)}" ${profile.id===row.permission_role_id?"selected":""} ${profile.status==="inactive"?"disabled":""}>${h(profile.built_in==="user"?"Existing staff permissions":profile.name)}${profile.status==="inactive"?" (inactive)":""}</option>`).join("")}</select></label>`
+          .map(profile=>`<option value="${h(profile.id)}" ${profile.id===row.permission_role_id?"selected":""} ${profile.status==="inactive"?"disabled":""} ${profile.built_in==="user"?"hidden":""}>${h(profile.built_in==="user"?"Current access":profile.name)}${profile.status==="inactive"?" (inactive)":""}</option>`).join("")}</select></label>`
       : "";
     const c = cfg();
     const automatic=!editing&&schema.autoCodes?.[view];
@@ -1299,7 +1299,7 @@ document.addEventListener("input", (event) => {
     try{
       const [catalogueResponse,rightsResponse,rolesResponse]=await Promise.all([request('/api/admin/rights-catalogue'),request('/api/admin/users/'+row.id+'/rights'),['admin','user'].includes(row.role)?request('/api/admin/roles?status=all&limit=200'):Promise.resolve({data:[]})]);
       const fixed=row.role==='superadmin',profiles=rolesResponse.data.filter(p=>roleFitsAccount(p,row)).sort(roleOrder);
-      const selector=['admin','user'].includes(row.role)?`<label class="field"><span>Access profile</span><select id="live-permission-role"><option value="">Custom permissions</option>${profiles.filter(p=>p.status==='active'||p.id===row.permission_role_id).map(p=>`<option value="${p.id}" ${p.id===row.permission_role_id?'selected':''} ${p.status==='inactive'?'disabled':''}>${h(p.built_in==='user'?'Existing staff permissions':p.name)}${p.status==='inactive'?' (inactive)':''}</option>`).join('')}</select></label><p class="live-role-note">Choose a named role to follow its permissions, or Custom permissions to edit this user only.</p>`:fixed?'<p class="live-role-note">Superadmin has fixed full access. Its permissions cannot be customized.</p>':'';
+      const selector=['admin','user'].includes(row.role)?`<label class="field"><span>Access profile</span><select id="live-permission-role"><option value="">Custom permissions</option>${profiles.filter(p=>p.status==='active'||p.id===row.permission_role_id).map(p=>`<option value="${p.id}" ${p.id===row.permission_role_id?'selected':''} ${p.status==='inactive'?'disabled':''} ${p.built_in==="user"?"hidden":""}>${h(p.built_in==='user'?'Current access':p.name)}${p.status==='inactive'?' (inactive)':''}</option>`).join('')}</select></label><p class="live-role-note">Choose a named role to follow its permissions, or Custom permissions to edit this user only.</p>`:fixed?'<p class="live-role-note">Superadmin has fixed full access. Its permissions cannot be customized.</p>':'';
       const rights=fixed?Object.fromEntries(Object.keys(catalogueResponse.data).map(k=>[k,true])):rightsResponse.data;
       const d=showDialog('Assign rights - '+row.name,selector+permissionsMarkup(catalogueResponse.data,rights),fixed?'':'<button type="submit" class="module-primary" id="rights-save">Save rights</button>');
       const editor=bindPermissions(d),select=d.querySelector('#live-permission-role');
