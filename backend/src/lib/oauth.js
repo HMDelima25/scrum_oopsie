@@ -167,6 +167,8 @@ async function googleCallback(req, res) {
               409,
               "This account is linked to a different Google account.",
             );
+          if (!existing.is_deleted && existing.status === "disapproved")
+            return choose(req, res, identity, address, existing.id);
           if (!existing.is_deleted && existing.status === "approved")
             check(
               await db.rpc("hope_attach_identity", {
@@ -175,42 +177,15 @@ async function googleCallback(req, res) {
               }),
             );
           user = existing;
-        } else {
-        user = check(
-          await db
-            .from("users")
-            .insert({
-              name: String(identity.user_metadata.full_name || address).slice(
-                0,
-                160,
-              ),
-              email: address,
-              role: "user",
-              status: "pending",
-            })
-            .select("*")
-            .single(),
-        );
-        check(
-          await db.rpc("hope_attach_identity", {
-            p_user: user.id,
-            p_subject: identity.id,
-          }),
-        );
-        }
+        } else return choose(req, res, identity, address, null);
       }
+      if (user && user.status === "disapproved" && !user.is_deleted)
+        return choose(req, res, identity, address, user.id);
     }
     delete req.session.oauthStorage;
     delete req.session.oauthLinkUserId;
     await establishSession(req, user);
-    const profile = await require("./access-profile")(req, user);
-    res.redirect(
-      profile.workspace === "admin"
-        ? "/UI-UX/modules/dashboard/index.html"
-        : profile.workspace === "staff"
-          ? "/UI-UX/staff/modules/dashboard/index.html"
-          : "/UI-UX/user/dashboard/index.html",
-    );
+    res.redirect(destinations[workspaceFor(user)]);
   } catch (error) {
     delete req.session.oauthStorage;
     delete req.session.oauthLinkUserId;
@@ -222,4 +197,67 @@ async function googleCallback(req, res) {
     );
   }
 }
-module.exports = { googleStart, googleCallback, establishSession };
+const { workspaceFor } = require("./workspace-page-access");
+const destinations = {
+  admin: "/UI-UX/modules/dashboard/index.html",
+  staff: "/UI-UX/staff/modules/dashboard/index.html",
+  user: "/UI-UX/user/dashboard/index.html",
+  customer: "/customer/index.html",
+};
+const PENDING_MINUTES = 15;
+
+// New Google email: keep the verified identity in this session and ask whether
+// the person is a customer or an employee before creating the account.
+async function choose(req, res, identity, address, reuseId) {
+  delete req.session.oauthStorage;
+  delete req.session.oauthLinkUserId;
+  req.session.googlePending = {
+    subject: identity.id,
+    email: address,
+    name: String(identity.user_metadata?.full_name || identity.user_metadata?.name || address).slice(0, 160),
+    reuseId,
+    expires: Date.now() + PENDING_MINUTES * 60 * 1000,
+  };
+  await new Promise((resolve, reject) => req.session.save((e) => (e ? reject(e) : resolve())));
+  res.redirect("/UI-UX/index.html?google=choose");
+}
+function pendingIdentity(req) {
+  const pending = req.session.googlePending;
+  if (!pending || pending.expires < Date.now()) {
+    delete req.session.googlePending;
+    throw new HttpError(400, "Your Google sign-in expired. Choose Google again to continue.");
+  }
+  return pending;
+}
+async function googlePending(req, res) {
+  const pending = pendingIdentity(req);
+  res.json({ status: "success", data: { email: pending.email, name: pending.name } });
+}
+async function googleRegister(req, res) {
+  const pending = pendingIdentity(req);
+  const accountType = req.body?.accountType;
+  if (!["customer", "employee"].includes(accountType))
+    throw new HttpError(400, "Choose Customer or Employee.", "accountType");
+  const db = req.app.locals.db;
+  const existing = check(await db.from("users").select("*").eq("email", pending.email).maybeSingle());
+  if (existing && !(existing.id === pending.reuseId && existing.status === "disapproved" && !existing.is_deleted))
+    throw new HttpError(409, "An account with this email already exists. Sign in with Google again.");
+  const row = { name: pending.name, email: pending.email, role: "user", status: "pending", account_type: accountType };
+  const user = existing
+    ? check(await db.from("users").update({ ...row, username: null, password_hash: null, customer_custno: null,
+        permission_role_id: null, rights: {} }).eq("id", existing.id).select("*").single())
+    : check(await db.from("users").insert(row).select("*").single());
+  const already = check(await db.from("auth_identity").select("user_id").eq("provider", "google")
+    .eq("subject", pending.subject).maybeSingle());
+  if (!already) check(await db.rpc("hope_attach_identity", { p_user: user.id, p_subject: pending.subject }));
+  delete req.session.googlePending;
+  await new Promise((resolve, reject) => req.session.save((e) => (e ? reject(e) : resolve())));
+  res.status(201).json({
+    status: "success",
+    message: accountType === "customer"
+      ? "Your customer account was created with Google and is awaiting Superadmin approval. After approval, HOPE staff will link your customer record."
+      : "Your employee account was created with Google and is awaiting Superadmin approval.",
+    data: { email: user.email, account_type: user.account_type, status: user.status },
+  });
+}
+module.exports = { googleStart, googleCallback, googlePending, googleRegister, establishSession };
