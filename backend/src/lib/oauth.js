@@ -197,7 +197,13 @@ async function googleCallback(req, res) {
     );
   }
 }
-const { workspaceFor } = require("./workspace-page-access");
+function workspaceFor(user) {
+  if (user.account_type === "customer") return "customer";
+  if (["admin", "superadmin"].includes(user.role)) return "admin";
+  return Object.values(user.rights || {}).some((allowed) => allowed === true)
+    ? "staff"
+    : "user";
+}
 const destinations = {
   admin: "/UI-UX/modules/dashboard/index.html",
   staff: "/UI-UX/staff/modules/dashboard/index.html",
