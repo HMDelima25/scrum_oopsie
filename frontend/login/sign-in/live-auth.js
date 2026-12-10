@@ -152,12 +152,6 @@
     email = $("#email"),
     password = $("#password"),
     message = $("#form-message");
-  email.required = true;
-  email.type = "text";
-  email.autocomplete = "username";
-  email.placeholder = "Email or username";
-  document.querySelector('label[for="email"]').textContent =
-    "Email or username";
   const authMessage = new URLSearchParams(location.search).get("authMessage");
   if (authMessage) {
     fieldError(email, authMessage);
@@ -201,68 +195,56 @@
     .then((r) => r.json())
     .then((r) => (googleEnabled = r.data.google))
     .catch(() => {});
-  document.querySelectorAll(".social-button").forEach((button) => {
-    const provider = button.dataset.provider;
-    button.hidden = !["Google", "Email"].includes(provider);
-    button.onclick = () => {
-      if (provider === "Email") {
-        const dialog = $("#quick-email-dialog");
-        $("#quick-email").value = email.value.includes("@") ? email.value : "";
-        $("#quick-email-password").value = "";
-        fieldError($("#quick-email"), "");
-        fieldError($("#quick-email-password"), "");
-        dialog.showModal();
-      } else if (googleEnabled) location.assign("/api/auth/google");
-      else
-        fieldError(email, "Google sign-in is awaiting provider configuration.");
+  $('[data-provider="Google"]').onclick = () => {
+    if (googleEnabled) location.assign("/api/auth/google");
+    else fieldError(email, "Google sign-in is awaiting provider configuration.");
+  };
+  // A new Google email comes back here so the person can choose Customer or Employee.
+  if (new URLSearchParams(location.search).get("google") === "choose") {
+    history.replaceState(null, "", location.pathname);
+    const chooser = $("#google-choose-dialog");
+    const options = [...chooser.querySelectorAll("[data-google-type]")];
+    const submit = $("#google-choose-submit");
+    const note = $("#google-choose-message");
+    let chosen = null;
+    options.forEach((option) => (option.onclick = () => {
+      chosen = option.dataset.googleType;
+      options.forEach((other) => {
+        other.classList.toggle("is-selected", other === option);
+        other.setAttribute("aria-checked", String(other === option));
+      });
+      submit.disabled = false;
+    }));
+    $("#google-choose-close").onclick = () => chooser.close();
+    $("#google-choose-finish").onclick = () => chooser.close();
+    $("#google-choose-form").onsubmit = async (event) => {
+      event.preventDefault();
+      if (!chosen) return;
+      submit.disabled = true;
+      note.textContent = "Creating your account…";
+      try {
+        const result = await send("google/register", { accountType: chosen });
+        note.textContent = "";
+        $("#google-choose-step").hidden = true;
+        $("#google-choose-done").hidden = false;
+        $("#google-choose-done-text").textContent = result.message;
+      } catch (error) {
+        note.textContent = error.message;
+        submit.disabled = false;
+      }
     };
-  });
+    fetch("/api/auth/google/pending", { credentials: "same-origin" })
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.message);
+        $("#google-choose-email").textContent = result.data.email;
+        chooser.showModal();
+      })
+      .catch((error) => fieldError(email, error.message));
+  }
   const create = $("#create-dialog");
   $("#create-account").onclick = () => create.showModal();
   $("#create-close").onclick = () => create.close();
-  const quickEmailDialog = $("#quick-email-dialog");
-  $("#quick-email-close").onclick = () => quickEmailDialog.close();
-  quickEmailDialog.addEventListener(
-    "close",
-    () => ($("#quick-email-password").value = ""),
-  );
-  closeDialogOnBackdropClick(quickEmailDialog);
-  $("#quick-email-create").onclick = () => {
-    const address = $("#quick-email").value;
-    quickEmailDialog.close();
-    $("#create-email").value = address;
-    create.showModal();
-  };
-  $("#quick-email-forgot").onclick = () => {
-    email.value = $("#quick-email").value;
-    quickEmailDialog.close();
-    $("#forgot-password").click();
-  };
-  $("#quick-email-form").onsubmit = async (e) => {
-    e.preventDefault();
-    const address = $("#quick-email"),
-      secret = $("#quick-email-password");
-    if (!validateInputs([address, secret])) return;
-    const button = e.currentTarget.querySelector('[type="submit"]');
-    button.disabled = true;
-    button.textContent = "Signing in…";
-    try {
-      const result = await send("login", {
-        identifier: address.value,
-        password: secret.value,
-      });
-      quickEmailDialog.close();
-      signedIn(result.data);
-    } catch (error) {
-      fieldError(
-        error.field === "identifier" ? address : secret,
-        error.message,
-      );
-    } finally {
-      button.disabled = false;
-      button.textContent = "Sign in";
-    }
-  };
   window.initializeHopeRegistration({ $, matchPassword, validateInputs, fieldError, send });
   const reset = window.initializeHopeRecovery({ $, guides, email, password, matchPassword, validateInputs, fieldError, send });
   for (const d of [create, reset]) closeDialogOnBackdropClick(d);

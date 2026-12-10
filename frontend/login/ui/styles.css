@@ -503,23 +503,6 @@ a:focus-visible {
   height: 25px;
 }
 
-.social-button--email {
-  color: var(--ocean-800);
-  background: var(--ocean-100);
-}
-
-.social-button--email svg {
-  fill: currentColor;
-}
-
-.social-button--facebook {
-  color: #1877f2;
-}
-
-.social-button--facebook svg {
-  fill: currentColor;
-}
-
 .form-message {
   min-height: 22px;
   margin-top: 14px;
@@ -2149,9 +2132,3 @@ dialog[open] .dialog-field:nth-of-type(4) { animation-delay: 135ms; }
 .social-login {width:100%;justify-content:center;}
 .social-button{padding:0;place-items:center}
 .social-button svg{display:block;width:24px;height:24px;justify-self:center;align-self:center}
-.social-login > [hidden] {display:none !important;}
-#quick-email-dialog {width:min(440px,calc(100% - 28px));}
-#quick-email-form .dialog-input {background:#fff;margin-bottom:14px;}
-#quick-email-forgot {display:block;margin:0 0 18px auto;}
-.quick-email-create {margin:20px 0 0;text-align:center;color:var(--muted);font-size:.82rem;}
-#quick-email-form .dialog-input:-webkit-autofill {-webkit-box-shadow:inset 0 0 0 1000px #fff;-webkit-text-fill-color:var(--ink);}

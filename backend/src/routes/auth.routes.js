@@ -50,6 +50,8 @@ router.get("/methods", (req, res) =>
   }),
 );
 router.get("/google", limit, wrap(require("../lib/oauth").googleStart));
+router.get("/google/pending", wrap(require("../lib/oauth").googlePending));
+router.post("/google/register", limit, wrap(require("../lib/oauth").googleRegister));
 router.get(
   "/google/callback",
   limit,
