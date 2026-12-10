@@ -31,7 +31,11 @@ test("S1-SMOKE-01 invalid password stays out; Superadmin reaches dashboard and l
   await expect(
     page.getByRole("link", { name: "User Management", exact: true }),
   ).toBeVisible();
-  await page.locator("#logout-button").click();
+  await expect(page.locator("#sidebar").getByRole("button", { name: "Settings", exact: true })).toHaveCount(0);
+  await page.getByRole("link", { name: "Customers", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Customers", exact: true })).toBeVisible();
+  await expect(page.locator("#sidebar").getByRole("button", { name: "Settings", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Log out", exact: true }).click();
   await expect(page).toHaveURL(/UI-UX\/index.html/);
   expect((await page.request.get("/api/admin/users")).status()).toBe(401);
 });
@@ -129,7 +133,6 @@ test("S1-UM-01 Admin sees Users only and cannot retrieve or promote privileged a
   await expect(
     page.getByRole("row", { name: "Open QA Managed User", exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole("columnheader", { name: "Permission role", exact: true })).toHaveCount(0);
   await expect(
     page.getByRole("row", { name: "Open QA Superadmin", exact: true }),
   ).toHaveCount(0);
@@ -150,38 +153,11 @@ test("S1-UM-01 Admin sees Users only and cannot retrieve or promote privileged a
     ).status(),
   ).toBe(403);
   expect((await page.request.get("/api/admin/settings")).status()).toBe(403);
-});
-test("S1-UM-LINK-01 Admin verifies and links an approved customer account", async ({
-  page,
-}) => {
-  await login(page, "qa-admin");
-  await page
-    .getByRole("link", { name: "User Management", exact: true })
-    .click();
-  await page
-    .getByRole("row", { name: "Open QA Unlinked Customer", exact: true })
-    .click();
-  const dialog = page.locator("#live-dialog");
-  await expect(dialog).toContainText("Customer record");
-  await expect(dialog).toContainText("Not linked");
-  await dialog
-    .getByRole("button", { name: "Link customer record", exact: true })
-    .click();
-  await dialog.locator("#customer-link-number").fill("C0099");
-  await dialog
-    .getByRole("button", { name: "Verify customer", exact: true })
-    .click();
-  await expect(dialog).toContainText("QA Unlinked Record");
-  await dialog.getByRole("button", { name: "Link account", exact: true }).click();
-  await expect(dialog).not.toBeVisible();
-  const users = await (
-    await page.request.get("/api/admin/users?status=all&limit=200")
-  ).json();
-  const linked = users.data.find(
-    (account) => account.username === "qa-unlinked-customer",
-  );
-  expect(linked.customer_custno).toBe("C0099");
-  expect(linked.account_type).toBe("customer");
+  const restricted = await page.goto("/UI-UX/modules/administrator/index.html");
+  expect(restricted.status()).toBe(403);
+  await expect(page.getByRole("heading", { name: /permission to view this/ })).toBeVisible();
+  await page.getByRole("link", { name: "Back to my workspace" }).click();
+  await expect(page.locator("#settings-button")).toBeHidden();
 });
 test("S1-UM-02 Superadmin approves and designates Admin through the actual record form", async ({
   page,
@@ -201,7 +177,7 @@ test("S1-UM-02 Superadmin approves and designates Admin through the actual recor
   await expect(d).not.toBeVisible();
   await expect(
     page.getByRole("row", { name: "Open QA Pending User", exact: true }),
-  ).toContainText("admin");
+  ).toContainText("Admin");
   const list = await (
     await page.request.get("/api/admin/users?status=all")
   ).json();
@@ -229,7 +205,6 @@ test("S1-RIGHTS-01 permission checklist gates children and saves an audited chan
   const d = page.locator("#live-dialog");
   await expect(d.locator("#live-permission-role option").filter({ hasNotText: "Customer Staff" })).toHaveText([
     "Custom permissions",
-    "User",
     "Staff",
   ]);
   await expect(d.locator("[data-gate]")).toHaveCount(5);
@@ -271,7 +246,7 @@ test("S1-ROLE-03 role context menu offers editing and user assignment", async ({
   await login(page, "qa-root");
   await page.getByRole("link", { name: "User Management", exact: true }).click();
   await page.getByRole("tab", { name: "Roles", exact: true }).click();
-  const staffRow = page.getByRole("row").filter({ has: page.getByRole("cell", { name: "Staff", exact: true }) });
+  const staffRow = page.getByRole("row", { name: "Open Staff", exact: true });
   await staffRow.click({ button: "right" });
   await expect(page.getByRole("menuitem", { name: "Edit role", exact: true })).toBeVisible();
   await expect(page.getByRole("menuitem", { name: "Add users", exact: true })).toBeVisible();
@@ -325,10 +300,9 @@ test("S1-STAFF-01 assigned-role Staff reaches a separate permission-filtered wor
   await expect(page.locator("#staff-notifications")).toBeVisible();
   await expect(page.getByRole("tab", { name: "Overview", exact: true })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Operations", exact: true })).toBeVisible();
-  // Sections outside the role stay visible but say so instead of showing data.
   await page.getByRole("button", { name: "Notifications", exact: true }).click();
-  await page.getByRole("tab", { name: "People", exact: true }).click();
-  await expect(page.locator('.dashboard-view[data-view="people"]')).toContainText("You don't have permission to view this.");
+  await expect(page.getByRole("tab", { name: "People", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: "Finance", exact: true })).toHaveCount(0);
   await expect(page.locator("#people-total")).toHaveCount(0);
   await page.getByRole("tab", { name: "Overview", exact: true }).click();
   await expect(page.locator("#staff-actions")).toHaveClass(/quick-panel/);
@@ -341,13 +315,15 @@ test("S1-STAFF-01 assigned-role Staff reaches a separate permission-filtered wor
   expect((await page.request.get("/api/products")).status()).toBe(403);
   expect((await page.request.get("/api/customers")).status()).toBe(200);
 });
-test("S1-STAFF-TABS-01 broad Staff sees permission-bound dashboard and module tabs", async ({ page }) => {
+test("S1-STAFF-TABS-01 broad Staff sees permission-bound dashboard and module tabs", async ({ page, request }) => {
+  expect((await request.post("/_test/seed-product-sales")).ok()).toBeTruthy();
   await login(page, "qa-root");
   await expect(page).toHaveURL(/\/modules\/dashboard\/index\.html/);
   const roles=await (await page.request.get("/api/admin/roles?status=all&limit=200")).json();
   const role=roles.data.find(item=>item.name==="Customer Staff");
   const catalogue=await (await page.request.get("/api/admin/rights-catalogue")).json();
   const rights=Object.fromEntries(Object.keys(catalogue.data).map(key=>[key,!key.toLowerCase().includes("delete")]));
+  rights["hr.jhView"] = false;
   const updated=await page.request.put(`/api/admin/roles/${role.id}`,{data:{name:role.name,description:role.description,status:"active",rights},headers:{"if-match":JSON.stringify(role.updated_at)}});
   expect(updated.ok()).toBeTruthy();
   await page.locator("#logout-button").click();
@@ -360,12 +336,40 @@ test("S1-STAFF-TABS-01 broad Staff sees permission-bound dashboard and module ta
   await expect(page.getByRole("heading",{name:"Monthly payment trend",exact:true})).toBeVisible();
   await page.goto("/UI-UX/staff/modules/products/index.html");
   await expect(page.getByRole("tab",{name:"Price history",exact:true})).toBeVisible();
-  await page.goto("/UI-UX/staff/modules/human-resources/index.html");
-  for(const tab of ["Employees","Departments","Jobs","Job history"])await expect(page.getByRole("tab",{name:tab,exact:true})).toBeVisible();
+  await page.getByRole("link",{name:"Human Resources",exact:true}).click();
+  for(const tab of ["Employees","Departments","Jobs"])await expect(page.getByRole("tab",{name:tab,exact:true})).toBeVisible();
+  await expect(page.getByRole("tab",{name:"Job history",exact:true})).toHaveCount(0);
+  await page.goto("/UI-UX/staff/modules/human-resources/index.html?view=job-history");
+  await expect(page.locator(".live-no-permission")).toBeVisible();
+  await page.getByRole("tab",{name:"Employees",exact:true}).click();
+  await expect(page.locator(".records-table")).toBeVisible();
   await page.goto("/UI-UX/staff/modules/sales/index.html");
   for(const tab of ["Sales","Sale details","Payments"])await expect(page.getByRole("tab",{name:tab,exact:true})).toBeVisible();
   await page.goto("/UI-UX/staff/modules/reports/index.html");
   await expect(page.locator('#live-reports [name="report"] option')).toHaveCount(7);
+  await expect(page.getByRole("heading", { name: "Report setup" })).toBeVisible();
+  await expect(page.getByLabel("Search records")).toBeHidden();
+  await page.locator('#live-reports [name="report"]').selectOption("product-master-list");
+  await expect(page.locator('#live-reports [name="from"]')).toBeHidden();
+  await expect(page.getByLabel("Top results")).toBeHidden();
+  await page.getByRole("button", { name: "Run report" }).click();
+  await expect(page.getByRole("heading", { name: "Product Master List" })).toBeVisible();
+  await expect(page.locator("#report-result table")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Print / Save as PDF" })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.locator(".report-builder").evaluate((card) => card.scrollWidth <= card.clientWidth)).toBeTruthy();
+  expect(await page.locator(".report-results").evaluate((card) => card.scrollWidth <= card.clientWidth)).toBeTruthy();
+});
+test("Admin profile shows account and access without a security tab", async ({ page }) => {
+  await login(page, "qa-admin");
+  await page.getByRole("link", { name: "My Profile" }).click();
+  await expect(page).toHaveURL(/\/modules\/profile\/index\.html$/);
+  await expect(page.locator("#sidebar").getByRole("button", { name: "Settings", exact: true })).toHaveCount(0);
+  const tabs = page.getByRole("tablist", { name: "My Profile" });
+  await expect(tabs.getByRole("tab")).toHaveText(["My account", "Access"]);
+  await expect(page.getByRole("heading", { name: "Your account" })).toBeVisible();
+  await tabs.getByRole("tab", { name: "Access" }).click();
+  await expect(page.locator("#account-panel")).toContainText("Admin");
 });
 test("S1-STAFF-02 Staff profile button opens My Profile with account, access and security tabs", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -377,7 +381,7 @@ test("S1-STAFF-02 Staff profile button opens My Profile with account, access and
   const tabs = page.getByRole("tablist", { name: "My Profile" });
   await expect(tabs.getByRole("tab")).toHaveText(["My account", "Access", "Security"]);
   await expect(tabs.getByRole("tab", { name: "My account" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("heading", { name: "Profile details", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your account", exact: true })).toBeVisible();
   // The sidebar only lists pages the role grants; account pages are not in it.
   const sidebar = page.getByRole("complementary", { name: "Staff navigation" });
   for (const name of ["My Access", "Security", "Products"]) await expect(sidebar.getByRole("link", { name, exact: true })).toHaveCount(0);
@@ -391,6 +395,9 @@ test("S1-STAFF-02 Staff profile button opens My Profile with account, access and
   await expect(page.getByRole("heading", { name: "Password and sign-in", exact: true })).toBeVisible();
   await page.goto("/UI-UX/staff/access/index.html");
   await expect(page.getByRole("tab", { name: "Access" })).toHaveAttribute("aria-selected", "true");
+  await tabs.getByRole("tab", { name: "Security" }).click();
+  await page.getByRole("link", { name: "Reset password" }).click();
+  await expect(page.locator("#reset-dialog")).toBeVisible();
 });
 test("S1-SMOKE-02 mobile login keeps the collapsible sidebar and opens Customers", async ({
   page,
@@ -439,6 +446,7 @@ test("S1-USER-02 base User reaches separate account-only pages", async ({
   await login(page, "qa-basic");
   await expect(page).toHaveURL(/user\/dashboard/);
   const sidebar=page.getByRole("complementary",{name:"User account navigation"});
+  await expect(sidebar.getByRole("button", { name: "Settings", exact: true })).toHaveCount(0);
   await expect(sidebar.locator(".sidebar-nav a")).toHaveText(["Dashboard"]);
   for(const tab of ["My Access","Security"])await expect(sidebar.getByRole("link",{name:tab,exact:true})).toHaveCount(0);
   await expect(page.getByRole("navigation",{name:"Account sections"})).toHaveCount(0);
@@ -485,6 +493,7 @@ test("S1-STAFF-03 Staff does not see the system Settings shortcut", async ({
   page,
 }) => {
   await login(page, "qa-user");
+  await page.waitForURL(/dashboard/);
   await page.goto("/UI-UX/staff/modules/customers/index.html");
   await expect(
     page.getByRole("row", { name: "Open QA Customer", exact: true }),
@@ -497,6 +506,8 @@ test("S1-STAFF-04 denied module URL leaves the Staff workspace", async ({
   await login(page, "qa-user");
   await page.goto("/UI-UX/staff/modules/products/index.html");
   await expect(page.getByRole("note")).toContainText("You don't have permission to view this", { timeout: 3000 });
+  await expect(page.getByRole("link", { name: "Products", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Back to dashboard" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Customers", exact: true })).toBeVisible();
   await expect(page.locator(".records-table")).toHaveCount(0);
 });

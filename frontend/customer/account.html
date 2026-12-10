@@ -7,6 +7,7 @@
     <title>My Account | HOPE, Inc.</title>
     <link rel="stylesheet" href="/frontend/admin/ui/dashboard.css" />
     <link rel="stylesheet" href="/frontend/customer/portal.css" />
+    <link rel="stylesheet" href="/frontend/shared/profile/profile.css" />
   </head>
   <body>
     <a class="skip-link" href="#portal-content">Skip to customer account</a>
@@ -19,8 +20,8 @@
         </button>
         <nav class="sidebar-nav portal-nav" aria-label="Customer navigation">
           <a class="nav-icon" href="/customer/index.html" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>Home</span></a>
-          <a class="nav-icon" href="/customer/sales.html" aria-label="Sales history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zm3 4v2h8V7zm0 4v2h8v-2zm0 4v2h5v-2z"/></svg><span>Sales history</span></a>
-          <a class="nav-icon" href="/customer/payments.html" aria-label="Balance &amp; payments"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zm2 3v2h14V8zm2 6v2h5v-2z"/></svg><span>Balance &amp; payments</span></a>
+          <a class="nav-icon" href="/customer/wallet.html" aria-label="Wallet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zm2 3v2h14V8zm2 6v2h5v-2z"/></svg><span>Wallet</span></a>
+          <a class="nav-icon" href="/customer/shop.html" aria-label="Shop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l2 13H3L5 8Zm4 0a3 3 0 0 1 6 0h2a5 5 0 0 0-10 0h2Z"/></svg><span>Shop</span></a>
         </nav>
         <div class="sidebar-bottom">
           <button class="nav-icon nav-icon--danger" id="portal-signout" type="button" aria-label="Sign out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3H4v18h6v-2H6V5h4V3Zm5.6 4.6L14.2 9l2 2H9v2h7.2l-2 2 1.4 1.4L20 12l-4.4-4.4Z"/></svg><span>Sign out</span></button>
@@ -29,14 +30,18 @@
           </a>
         </div>
       </aside>
-      <div class="workspace portal-page">
+      <div class="workspace portal-page profile-page">
         <button class="icon-button mobile-menu portal-mobile-menu" id="mobile-menu" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><span></span><span></span></button>
       <section class="portal-welcome" aria-labelledby="portal-title">
         <p class="eyebrow">Customer workspace</p>
         <h1 id="portal-title">My account</h1>
-        <p class="portal-subtitle">Review the details associated with your HOPE, Inc. account.</p>
+        <p class="portal-subtitle">View your customer account details and security options.</p>
       </section>
-      <section class="portal-card portal-account-card" aria-labelledby="account-details-title">
+      <div class="account-tabs" role="tablist" aria-label="My Profile">
+        <button type="button" role="tab" id="customer-tab-account" data-tab="account" aria-controls="customer-account-panel">My account</button>
+        <button type="button" role="tab" id="customer-tab-security" data-tab="security" aria-controls="customer-security-panel">Security</button>
+      </div>
+      <section class="portal-card portal-account-card" id="customer-account-panel" role="tabpanel" aria-labelledby="customer-tab-account">
         <div class="portal-account-content">
           <div class="portal-account-heading">
             <div class="portal-account-identity">
@@ -54,7 +59,6 @@
             <div><dt>Username</dt><dd id="account-username"></dd></div>
             <div><dt>Customer record</dt><dd id="account-link-status"></dd></div>
           </dl>
-          <div id="linked-customer-details" hidden>
           <p class="eyebrow portal-linked-label">Linked customer record</p>
           <h2 id="profile-title">Your customer profile</h2>
           <form class="portal-profile-form" id="customer-profile-form" novalidate>
@@ -77,9 +81,9 @@
             </div>
             <p class="portal-save-status" id="profile-save-status" role="status" aria-live="polite"></p>
           </form>
-          </div>
         </div>
       </section>
+      <section id="customer-security-panel" role="tabpanel" aria-labelledby="customer-tab-security" hidden></section>
       <p class="portal-message" id="portal-message" role="alert"></p>
       <footer class="portal-footer">HOPE, Inc. <span aria-hidden="true">·</span> Customer services</footer>
       </div>
@@ -87,5 +91,7 @@
     <script src="/frontend/shared/navigation/navigation.js"></script>
     <script src="/frontend/shared/api/auth.js"></script>
     <script src="/frontend/customer/portal.js"></script>
+    <script src="/frontend/shared/profile/profile.js"></script>
+    <script src="/frontend/customer/profile.js"></script>
   </body>
 </html>

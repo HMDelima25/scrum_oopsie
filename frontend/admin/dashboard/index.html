@@ -30,9 +30,8 @@
           <a class="nav-icon" href="/frontend/admin/user-management/index.html" aria-label="User Management"><svg viewBox="0 0 24 24"><path d="M16 11c2 0 3-1.3 3-3s-1-3-3-3-3 1.3-3 3 1 3 3 3ZM8 11c2 0 3-1.3 3-3S10 5 8 5 5 6.3 5 8s1 3 3 3Zm8 2c-1.2 0-2.6.2-3.8.6 1.8 1 2.8 2.2 2.8 3.9V20h8v-2.5c0-3-4.7-4.5-7-4.5Z" /></svg><span>User Management</span></a>
         </nav>
         <div class="sidebar-bottom">
-          <button class="nav-icon" id="settings-button" type="button" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M19.4 13a8 8 0 0 0 0-2l2-1.5-2-3.5-2.4 1a8 8 0 0 0-1.7-1L15 3h-4l-.4 3a8 8 0 0 0-1.7 1L6.5 6l-2 3.5 2 1.5a8 8 0 0 0 0 2l-2 1.5 2 3.5 2.4-1a8 8 0 0 0 1.7 1l.4 3h4l.4-3a8 8 0 0 0 1.7-1l2.4 1 2-3.5-2.1-1.5ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z" /></svg><span>Settings</span></button>
           <button class="nav-icon nav-icon--danger" id="logout-button" type="button" aria-label="Log out"><svg viewBox="0 0 24 24"><path d="M10 3H4v18h6v-2H6V5h4V3Zm5.6 4.6L14.2 9l2 2H9v2h7.2l-2 2 1.4 1.4L20 12l-4.4-4.4Z" /></svg><span>Log out</span></button>
-          <button class="profile-button" id="profile-button" type="button" aria-label="Open admin profile"><span class="avatar">AD</span><span class="profile-copy"><strong>Admin</strong><small>Administrator</small></span></button>
+          <a class="profile-button" id="profile-button" href="/UI-UX/modules/profile/index.html" aria-label="My Profile"><span class="avatar">AD</span><span class="profile-copy"><strong>Admin</strong><small>Administrator</small></span></a>
         </div>
       </aside>
 
@@ -65,7 +64,6 @@
           <article class="metric-card metric-card--dark" data-area="operations">
             <div class="card-heading"><span class="card-icon">↗</span><span>Net sales</span><button type="button" aria-label="Sales card options">•••</button></div>
             <strong id="metric-sales">$0</strong><p id="metric-sales-note">Loading records…</p>
-            <div class="mini-bars" aria-hidden="true"><i style="--h:42%"></i><i style="--h:61%"></i><i style="--h:48%"></i><i style="--h:78%"></i><i style="--h:68%"></i><i style="--h:92%"></i></div>
           </article>
           <article class="metric-card metric-card--gold" data-area="finance">
             <div class="card-heading"><span class="card-icon">₱</span><span>Outstanding</span><button type="button" aria-label="Outstanding card options">•••</button></div>
@@ -103,7 +101,6 @@
             <header class="panel-header"><div><p class="eyebrow">Recent records</p><h2>Latest activity</h2></div><button class="text-button" id="view-all" type="button">View all</button></header>
             <div class="table-wrap"><table><thead><tr><th>Record</th><th>Module</th><th>Owner</th><th>Status</th><th>Source date</th></tr></thead><tbody id="activity-body"></tbody></table></div>
           </article>
-          <article class="panel product-sales-report-panel" data-product-sales-report data-area="operations"></article>
         </section>
 
         <section class="dashboard-view insight-view" data-view="operations" hidden aria-label="Operations dashboard">
@@ -113,8 +110,8 @@
             <article class="snapshot-card"><span>Sales activity</span><strong id="operations-sales">0</strong><small>Seeded transactions</small></article>
           </div>
           <div class="insight-grid">
-            <article class="panel distribution-panel"><header class="panel-header"><div><p class="eyebrow">Customer terms</p><h2>Account mix</h2></div><span class="data-chip">82 accounts</span></header><div class="donut-layout"><div class="donut" id="terms-donut" role="img" aria-label="Customer payment terms distribution"><span>Terms</span></div><div class="distribution-list" id="terms-list"></div></div></article>
-            <article class="panel distribution-panel"><header class="panel-header"><div><p class="eyebrow">Catalog</p><h2>Product units</h2></div><span class="data-chip">57 products</span></header><div class="horizontal-bars" id="unit-bars"></div></article>
+            <article class="panel distribution-panel"><header class="panel-header"><div><p class="eyebrow">Customer terms</p><h2>Account mix</h2></div><span class="data-chip" id="terms-count">0 accounts</span></header><div class="donut-layout"><div class="donut" id="terms-donut" role="img" aria-label="Customer payment terms distribution"><span>Terms</span></div><div class="distribution-list" id="terms-list"></div></div></article>
+            <article class="panel distribution-panel"><header class="panel-header"><div><p class="eyebrow">Catalog</p><h2>Product units</h2></div><span class="data-chip" id="units-count">0 products</span></header><div class="horizontal-bars" id="unit-bars"></div></article>
             <article class="panel insight-table-panel"><header class="panel-header"><div><p class="eyebrow">Quick view</p><h2>Latest operational records</h2></div><span class="data-chip">Live records</span></header><div class="table-wrap"><table><thead><tr><th>Record</th><th>Area</th><th>Owner</th><th>Status</th><th>Date</th></tr></thead><tbody id="operations-table"></tbody></table></div></article>
           </div>
         </section>
@@ -142,14 +139,15 @@
           </div>
           <div class="insight-grid">
             <article class="panel finance-trend-panel"><header class="panel-header"><div><p class="eyebrow">Collections</p><h2>Monthly payment trend</h2></div><span class="data-chip">Saved payment dates</span></header><div class="trend-chart" id="monthly-payment-chart" aria-label="Monthly payment totals from the Live records"></div></article>
+            <article class="panel distribution-panel" id="payment-plans-panel"><header class="panel-header"><div><p class="eyebrow">Payment plans</p><h2>Sales by payment plan</h2></div><span class="data-chip">COD to 90 days</span></header><div class="donut-layout"><div class="donut" id="plans-donut" role="img" aria-label="Sales by payment plan"><span>Plans</span></div><div class="distribution-list" id="plans-list"></div></div></article>
             <article class="panel distribution-panel"><header class="panel-header"><div><p class="eyebrow">Coverage</p><h2>Collection rate</h2></div><span class="data-chip">All records</span></header><div class="donut-layout"><div class="donut donut--finance" id="collection-donut" role="img" aria-label="Collection rate"><span id="collection-rate-label">0%</span></div><div class="collection-copy"><strong id="collection-gap">$0</strong><span>remaining balance</span><p>Payments are compared with saved sales records.</p></div></div></article>
             <article class="panel insight-table-panel"><header class="panel-header"><div><p class="eyebrow">Payment quick view</p><h2>Latest receipts</h2></div><span class="data-chip">Live records</span></header><div class="table-wrap"><table><thead><tr><th>Receipt</th><th>Transaction</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead><tbody id="finance-table"></tbody></table></div></article>
+            <article class="panel product-sales-report-panel" data-product-sales-report data-area="finance"></article>
           </div>
         </section>
       </section>
     </main>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <div class="profile-popover" id="profile-popover" hidden><strong>Admin</strong><span>Administrator workspace</span><small>HOPE, Inc. ERP</small></div>
     <script src="/frontend/shared/filters/table-groups.js"></script><script src="/frontend/shared/navigation/navigation.js"></script><script src="/frontend/admin/dashboard/dashboard-live.js"></script><script src="/frontend/admin/ui/product-sales.js"></script>
   </body>
 </html>

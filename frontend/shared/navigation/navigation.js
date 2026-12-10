@@ -2,7 +2,7 @@
 (() => {
   if(window.HopeNavigation)return;
   let navigating=false, pending;
-  const isModule=url=>url.origin===location.origin&&/^\/UI-UX\/(?:staff\/)?modules\/[a-z-]+\/(?:index\.html)?$/.test(url.pathname);
+  const isModule=url=>url.origin===location.origin&&/^\/UI-UX\/(?:staff\/)?modules\/(?!profile\/)[a-z-]+\/(?:index\.html)?$/.test(url.pathname);
   async function go(target,pop=false){
     const url=new URL(target,location.href);
     if(!isModule(url)){location.assign(url.href);return;}
@@ -17,7 +17,9 @@
     navigating=true;
     const frame=document.querySelector('.dashboard-shell');
     try{
-      const response=await fetch(url.href);if(!response.ok)throw new Error('Workspace could not be opened.');
+      const response=await fetch(url.href);
+      if(response.status===403 || response.redirected){location.assign(url.href);return;}
+      if(!response.ok)throw new Error('Workspace could not be opened.');
       const page=new DOMParser().parseFromString(await response.text(),'text/html');
       // Fetch first, so the current workspace remains visible during navigation.
       document.dispatchEvent(new Event('hope:leave'));

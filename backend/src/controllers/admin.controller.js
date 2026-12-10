@@ -106,6 +106,22 @@ async function toggleUserStatus(req, res) {
   const data = await mutate(req, "update", { status }, { id: req.params.id });
   res.json({ status: "success", data });
 }
+async function archiveUser(req, res) {
+  const account = await target(req);
+  if (account.id === req.user.id || account.role === "superadmin")
+    throw new HttpError(403, "This account cannot be archived.");
+  if (req.get("if-match") && req.get("if-match") !== JSON.stringify(account.updated_at))
+    throw new HttpError(409, "This account changed. Reopen it before archiving.");
+  check(await req.app.locals.db.rpc("hope_mutate_checked", {
+    p_actor: req.user.id,
+    p_table: "users",
+    p_operation: "update",
+    p_key: { id: account.id },
+    p_data: { status: "blocked", is_deleted: true },
+    p_expected: account.updated_at,
+  }));
+  res.json({ status: "success" });
+}
 async function getUserRights(req, res) {
   const u = await target(req);
   res.json({ status: "success", data: u.rights });
@@ -174,6 +190,7 @@ async function getCustomerRecordForLink(req, res) {
   });
 }
 module.exports = {
+  archiveUser,
   getUsersList,
   addUser,
   updateUser,

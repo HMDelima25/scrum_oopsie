@@ -117,10 +117,15 @@
           : "/UI-UX/user/dashboard/index.html";
     location.assign(destination);
   }
-  fetch("/api/auth/me", { credentials: "same-origin" })
+  const recoveryRequested = new URLSearchParams(location.search).get("recovery") === "1";
+  if (!recoveryRequested) fetch("/api/auth/me", { credentials: "same-origin" })
     .then((r) => (r.ok ? r.json() : null))
     .then((result) => {
-      if (result?.data) signedIn(result.data);
+      const user = result?.data;
+      if (!user) return;
+      // Let customers return to sign-in to switch accounts without redirecting.
+      if (user.account_type === "customer") return;
+      signedIn(user);
     })
     .catch(() => {});
   const form = $("#login-form"),
@@ -223,6 +228,7 @@
   window.initializeHopeRegistration({ $, matchPassword, validateInputs, fieldError, send });
   const reset = window.initializeHopeRecovery({ $, guides, email, password, matchPassword, validateInputs, fieldError, send });
   for (const d of [create, reset]) closeDialogOnBackdropClick(d);
+  if (recoveryRequested) $("#forgot-password").click();
   const highlights = [
     [
       "Built for daily operations",

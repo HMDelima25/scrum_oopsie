@@ -17,8 +17,9 @@ test("Admin product sales report shows sale-time prices, current prices, custome
   request,
 }) => {
   expect((await request.post("/_test/seed-product-sales")).ok()).toBeTruthy();
-  await login(page, "qa-admin");
-
+  // The report lives on the dashboard's Finance tab, which needs Sales rights.
+  await login(page, "qa-root");
+  await page.locator('.module-tabs [data-tab="finance"]').click();
   const report = page.locator("[data-product-sales-report]");
   await expect(
     report.getByRole("heading", { name: "Sales by product", exact: true }),
@@ -78,6 +79,13 @@ test("Admin product sales report shows sale-time prices, current prices, custome
   });
   expect(order[0] < order[1] && order[1] < order[2]).toBeTruthy();
 
+  // Product and product code follow the transaction number.
+  await expect(page.locator(".records-table thead th").nth(1)).toHaveText("Product");
+  await expect(page.locator(".records-table thead th").nth(2)).toHaveText("Product code");
+  const sale = page.locator(".records-table tbody tr", { hasText: "QASALE01" });
+  await expect(sale.locator("td").nth(1)).toHaveText("QA Price History Item");
+  await expect(sale.locator("td").nth(2)).toHaveText("QAPROD");
+
   // Searching the table updates the net sales and the bars.
   await page.locator("#live-search").fill("QASALE02");
   await expect(net).toHaveText("$15.00");
@@ -85,4 +93,14 @@ test("Admin product sales report shows sale-time prices, current prices, custome
   await expect(salesPageReport.getByRole("listitem", { name: "QA Price History Item: $15.00" })).toBeVisible();
   await expect(salesPageReport.getByRole("listitem", { name: /QA Other Product/ })).toHaveCount(0);
   await page.screenshot({ path: "test-results/sales-compact-graph.png" });
+
+  // Text filters accept typing and also list existing values to choose from.
+  await page.locator("#live-filter-toggle").click();
+  const customerFilter = page.locator('[data-table-filter="custno"]');
+  await expect(customerFilter).toHaveAttribute("list", "live-filter-values-custno");
+  await expect(page.locator('#live-filter-values-custno option[value="C0002"]')).toHaveAttribute("label", "QA Company Two");
+  await expect(page.locator("#live-filter-values-empno option")).toHaveCount(1);
+  await page.locator("#live-search").fill("");
+  await customerFilter.fill("C0002");
+  await expect(net).toHaveText("$15.00");
 });

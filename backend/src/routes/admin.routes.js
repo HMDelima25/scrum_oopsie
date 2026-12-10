@@ -58,16 +58,24 @@ router.get(
   wrap(async (req, res) => {
     let q = req.app.locals.db
       .from("users")
-      .select("name,username,role,status")
+      .select("name,username,role,status,account_type")
       .eq("is_deleted", false);
     if (req.user.role === "admin") q = q.in("role", ["user", "customer"]);
     const people = check(await q);
-    // Admin and User are editable built-in rows in permission_role; only the
-    // fixed Superadmin authority is listed here.
-    const roles = req.user.role === "superadmin" ? ["superadmin"] : [];
+    const customers = people.filter((person) => person.account_type === "customer");
+    const roles = req.user.role === "superadmin" && req.query.account_roles !== "true" ? ["superadmin"] : [];
     res.json({
       status: "success",
-      data: roles.map((role) => ({
+      data: [...(req.query.account_roles === "true" ? [{
+        id: "system:customer",
+        system_role: "customer",
+        name: "Customer",
+        description: "Access to the customer portal.",
+        status: "active",
+        members: customers.filter((person) => person.status === "approved").length,
+        permission_count: 0,
+        members_details: customers,
+      }] : []), ...roles.map((role) => ({
         id: "system:" + role,
         system_role: role,
         name:
@@ -84,7 +92,7 @@ router.get(
         permission_count:
           role === "superadmin" ? Object.keys(catalogue).length : "Per account",
         members_details: people.filter((p) => p.role === role),
-      })),
+      }))],
     });
   }),
 );
@@ -145,6 +153,7 @@ router.get("/users/:id/rights", wrap(c.getUserRights));
 router.put("/users/:id/rights", wrap(c.updateUserRights));
 router.put("/users/:id", wrap(c.updateUser));
 router.patch("/users/:id/status", wrap(c.toggleUserStatus));
+router.post("/users/:id/archive", wrap(c.archiveUser));
 router.post("/users/:id/invite", wrap(c.inviteUser));
 router.post("/users/:id/customer-link", wrap(c.linkCustomerAccount));
 router.get(

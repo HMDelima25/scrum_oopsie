@@ -84,7 +84,9 @@
     if (!profile) return;
     document.querySelector("#profile-custno").textContent = profile.custno;
     document.querySelector("#profile-customer-name").textContent = profile.custname || "Not provided";
-    document.querySelector("#profile-payterm").textContent = profile.payterm || "Not provided";
+    const term = profile.payterm;
+    document.querySelector("#profile-payterm").textContent = term === "COD" ? "Cash on delivery"
+      : /^\d+D$/.test(term || "") ? `${parseInt(term, 10)} days` : term || "Not provided";
     profileAddress.value = profile.address || "";
     savedAddress = profileAddress.value;
     profileAddressValue.textContent = savedAddress || "Not provided";
@@ -106,23 +108,18 @@
       profileButton.querySelector(".profile-copy strong").textContent = name;
       profileButton.querySelector(".avatar").textContent = name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
       if (shell.dataset.portalPage === "home") {
-        document.querySelector("#portal-name").textContent = user.name ? `, ${user.name}` : "";
-        document.querySelector("#account-title").textContent = "Welcome to your portal";
-        document.querySelector("#portal-status").textContent =
-          linked
-            ? "Your account is linked to an active customer record. You can review your account details from the navigation."
-            : "Your account is approved. Purchases and payments will appear once HOPE links an active customer record.";
+        const firstName = user.name?.trim().split(/\s+/)[0];
+        document.querySelector("#portal-name").textContent = firstName ? `, ${firstName}` : "";
+        document.querySelector("#portal-status").textContent = linked
+          ? "Your account is linked to an active customer record."
+          : "Your account is approved. Purchases and payments will appear once HOPE links an active customer record.";
       } else if (shell.dataset.portalPage === "account") {
         document.querySelector("#account-name").textContent = user.name || "Not provided";
         document.querySelector("#account-email").textContent = user.email || "Not provided";
         document.querySelector("#account-username").textContent = user.username || "Not provided";
         document.querySelector("#account-link-status").textContent = linked ? "Linked" : "Awaiting an active customer record";
-        if (linked) {
-          document.querySelector("#linked-customer-details").hidden = false;
-          await loadProfile();
-        } else {
-          profileEdit.hidden = true;
-        }
+        if (linked) await loadProfile();
+        else profileEdit.hidden = true;
       }
     } catch (error) {
       message.textContent = error.message;

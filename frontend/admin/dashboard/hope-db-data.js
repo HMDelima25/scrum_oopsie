@@ -28,9 +28,18 @@ window.HOPE_DB_DATA = Object.freeze({
   ],
   insights: {
     customerTerms: [
-      { label: "45 days", value: 30 },
+      { label: "Cash on delivery", value: 24 },
       { label: "30 days", value: 28 },
-      { label: "Cash on delivery", value: 24 }
+      { label: "45 days", value: 30 },
+      { label: "60 days", value: 0 },
+      { label: "90 days", value: 0 }
+    ],
+    paymentPlans: [
+      { label: "Cash on delivery", value: 0 },
+      { label: "30-day installment", value: 0 },
+      { label: "45-day installment", value: 0 },
+      { label: "60-day installment", value: 0 },
+      { label: "90-day installment", value: 0 }
     ],
     productUnits: [
       { label: "Each (ea)", value: 37 },
