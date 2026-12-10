@@ -19,7 +19,7 @@ router.get(
     let q = req.app.locals.db
       .from("login_activity")
       .select("id,name,role,logged_in_at", { count: "exact" });
-    if (req.user.role === "admin") q = q.eq("role", "user");
+    if (req.user.role === "admin") q = q.in("role", ["user", "customer"]);
     const limit = Math.min(200, Math.max(1, parseInt(req.query.limit) || 200)),
       offset = Math.max(0, parseInt(req.query.offset) || 0);
     const result = await q
@@ -60,7 +60,7 @@ router.get(
       .from("users")
       .select("name,username,role,status")
       .eq("is_deleted", false);
-    if (req.user.role === "admin") q = q.eq("role", "user");
+    if (req.user.role === "admin") q = q.in("role", ["user", "customer"]);
     const people = check(await q);
     // Admin and User are editable built-in rows in permission_role; only the
     // fixed Superadmin authority is listed here.

@@ -70,7 +70,7 @@ test('Username, email and Google authentication guards',async t=>{
   const session=pending();const made=await call(googleRegister,session,{accountType:'customer'});
   assert.equal(made.status,201);assert.equal(made.payload.data.account_type,'customer');assert.equal(session.googlePending,undefined);
   const row=(await db.pg.query("SELECT u.status,u.role,u.account_type,i.subject FROM users u JOIN auth_identity i ON i.user_id=u.id WHERE u.email='fresh@example.test'")).rows[0];
-  assert.deepEqual(row,{status:'pending',role:'user',account_type:'customer',subject:'google-new-subject'});
+  assert.deepEqual(row,{status:'pending',role:'customer',account_type:'customer',subject:'google-new-subject'});
   assert.equal((await call(googleRegister,pending(),{accountType:'employee'})).status,409);
  });
  await t.test('Google identities are private and links do not auto-grant application approval',async()=>{
