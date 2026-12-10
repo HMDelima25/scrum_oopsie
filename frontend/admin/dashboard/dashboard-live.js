@@ -20,10 +20,33 @@
     }
     const can=right=>user.role==='superadmin'||(user.rights?.[right.split('.')[0]+'.view']===true&&user.rights?.[right]===true);
     const navSource=(window.hopeSidebarTemplate?new DOMParser().parseFromString(window.hopeSidebarTemplate,'text/html'):document).querySelector('.sidebar-nav').innerHTML;
+    function refreshDashboardAccess(){
+      const regions = {
+        operations: ["customers.view", "products.view", "sales.view"].some(can),
+        people: can("hr.view"),
+        finance: can("sales.view"),
+      };
+      const tabs = [...shell.querySelectorAll(".module-tabs [data-tab]")];
+      for (const tab of tabs) tab.hidden = regions[tab.dataset.tab] === false;
+      const active = tabs.find((tab) => tab.classList.contains("is-active"));
+      if (active?.hidden) tabs.find((tab) => tab.dataset.tab === "overview")?.click();
+      const canReport = can("reports.view") && ["topCustomers","productMaster","topProducts","activeEmployees","allEmployees","empJobHistory","topSales"]
+        .some((right) => can("reports." + right));
+      const actions = {
+        "Add customer": can("customers.add"), "Record sale": can("sales.add"),
+        "Approve users": user.role === "superadmin", "Open reports": canReport,
+      };
+      for (const button of shell.querySelectorAll(".quick-action[data-action]")) {
+        if (Object.hasOwn(actions, button.dataset.action)) button.hidden = !actions[button.dataset.action];
+      }
+      const settings = document.querySelector("#settings-button");
+      if (settings) settings.hidden = user.role !== "superadmin";
+    }
     function refreshNavigation(){
       const nav=document.querySelector('.sidebar-nav');nav.innerHTML=navSource;
       const names={Dashboard:['dashboard',true],Customers:['customers',can('customers.view')],Products:['products',can('products.view')],'Human Resources':['human-resources',can('hr.view')],Sales:['sales',can('sales.view')],'User Management':['user-management',['superadmin','admin'].includes(user.role)]};
       nav.querySelectorAll('a').forEach(a=>{const entry=names[a.getAttribute('aria-label')];if(!entry?.[1]){a.remove();return;}a.href='../'+entry[0]+'/index.html';a.classList.toggle('is-active',entry[0]==='dashboard');if(entry[0]==='dashboard')a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+      refreshDashboardAccess();
     }
     const resources={customers:'customers.view',products:'products.view',prices:'products.view',employees:'hr.view',departments:'hr.view',jobs:'hr.view',sales:'sales.view',payments:'sales.view'};
     async function records(name){return dashboardData[name]||[];}

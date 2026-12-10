@@ -2,6 +2,46 @@
   overflow-wrap: anywhere;
 }
 
+.wallet-tabs a {
+  position: relative;
+  padding: 10px 2px 11px;
+  color: var(--muted);
+  font-size: .82rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.wallet-tabs a[aria-current="page"] {
+  color: var(--navy);
+  box-shadow: inset 0 -3px var(--gold);
+}
+
+
+.portal-purchase-products {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.portal-purchase-product {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.portal-purchase-product .shop-image {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+}
+
+@media (max-width: 650px) {
+  .wallet-tabs { gap: 12px; }
+}
+
 .portal-mobile-menu {
   margin-bottom: 12px;
 }

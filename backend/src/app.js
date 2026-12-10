@@ -115,6 +115,13 @@ module.exports = function createApp({
     ["/frontend/customer", "/frontend/customer/"],
     (req, res) => res.redirect("/customer/index.html"),
   );
+  for (const [page, tab] of [["sales", "history"], ["payments", "bills"]]) {
+    app.get(
+      [`/customer/${page}.html`, `/frontend/customer/${page}.html`],
+      (req, res) => res.redirect(`/customer/wallet.html?tab=${tab}`),
+    );
+  }
+  app.use("/frontend", express.static(path.join(projectRoot, "frontend")));
   for (const [url, file] of Object.entries(frontendPages)) {
     if (file.startsWith("frontend/customer/")) {
       app.get(

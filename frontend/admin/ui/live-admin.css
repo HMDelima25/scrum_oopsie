@@ -446,6 +446,9 @@ select:focus-visible {
 .record-dialog .live-edit-icon svg {width:21px;height:21px;}
 .record-dialog .live-edit-icon:hover {background:rgba(8,125,164,.1);color:#087da4;}
 .record-dialog .live-edit-icon:focus-visible {outline:2px solid #087da4;outline-offset:2px;}
+.record-dialog .live-archive-icon {color:#b42335;}
+.record-dialog .live-archive-icon:hover {background:rgba(180,35,53,.1);color:#a21a2c;}
+.record-dialog .live-archive-icon:focus-visible {outline-color:#b42335;}
 .record-dialog .dialog-actions .live-inactive-action {color:#fff;border:1px solid transparent;background:linear-gradient(110deg,#8e2638,#ce4657);box-shadow:0 5px 12px rgba(158,39,55,.18);}
 .record-dialog .dialog-actions .live-inactive-action:hover {background:linear-gradient(110deg,#a12c40,#de5062);}
 .record-dialog #live-update-price {color:#fff;background:linear-gradient(110deg,#07465b,#087da4);border:1px solid transparent;}
@@ -464,7 +467,53 @@ select:focus-visible {
 .registration-state--pending {color:var(--muted);}
 @media(prefers-reduced-motion:reduce){.registration-decision{transition:none;}}
 /* Module the role cannot view: keep the page shell, show a clear notice. */
-.live-no-permission{display:grid;max-width:520px;margin:48px auto;padding:36px 28px;justify-items:center;gap:8px;text-align:center;border:1px dashed rgba(7,62,87,.2);background:rgba(255,255,255,.65);box-shadow:none}
-.live-no-permission svg{width:30px;fill:var(--muted)}
-.live-no-permission h2{margin:4px 0 0;font-size:1.05rem}
-.live-no-permission p{margin:0;color:var(--muted);font-size:.8rem;line-height:1.5}
+.live-no-permission{display:grid;max-width:480px;margin:clamp(24px,7vh,72px) auto;padding:clamp(20px,4vw,40px);justify-items:center;gap:10px;text-align:center;border:1px solid var(--line);background:linear-gradient(150deg,#fff,#f1f8f7);box-shadow:0 18px 42px rgba(3,25,35,.07)}
+.live-permission-icon{display:grid;width:76px;height:76px;margin-bottom:6px;place-items:center;border-radius:24px;color:var(--ocean-dark);background:linear-gradient(145deg,var(--cyan),var(--gold-soft));box-shadow:0 8px 18px rgba(8,125,164,.12)}
+.live-permission-icon svg{width:36px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.live-no-permission h1,.live-no-permission h2{margin:0;font:800 clamp(1.15rem,2.5vw,1.65rem)/1.2 "Manrope",sans-serif;letter-spacing:-.03em}
+.restricted-workspace.dashboard-shell{grid-template-columns:minmax(0,1fr)}
+.live-no-permission p{margin:0;color:var(--muted);font-size:.85rem;line-height:1.6}
+.live-no-permission .eyebrow{color:var(--ocean);font-size:.68rem}
+.live-permission-back{display:inline-flex;align-items:center;min-height:42px;margin-top:10px;padding:0 16px;border-radius:12px;background:linear-gradient(135deg,var(--ocean-dark),var(--ocean));color:#fff;text-decoration:none;font-size:.78rem;font-weight:800}
+.live-permission-back:hover{background:var(--ocean-dark)}
+.live-permission-back:focus-visible{outline:2px solid var(--ocean);outline-offset:3px}
+/* Add sale dialog: searchable dropdowns, quantity stepper, read-only price. */
+.live-combo{position:relative;display:flex;min-width:0}
+.record-dialog .live-combo input{width:100%;padding-right:34px}
+.live-combo-toggle{position:absolute;top:0;right:0;display:grid;width:32px;height:100%;padding:0;color:var(--muted);border:0;background:transparent;place-items:center;cursor:pointer}
+.live-combo-toggle svg{width:15px;height:15px}
+.live-combo-toggle:hover{color:var(--ocean)}
+.live-combo-list{position:fixed;z-index:40;max-height:220px;margin:0;padding:4px;overflow-y:auto;list-style:none;border:1px solid var(--line);border-radius:11px;background:#fff;box-shadow:0 14px 34px rgba(3,20,30,.16);scrollbar-width:thin}
+.live-combo-list li{display:grid;padding:7px 9px;border-radius:8px;color:var(--ink);font:400 .74rem/1.35 "DM Sans",system-ui,sans-serif;cursor:pointer;gap:2px}
+.live-combo-list li small{color:var(--muted);font-size:.64rem}
+.live-combo-list li[aria-selected="true"],.live-combo-list li[role="option"]:hover{background:#edf7fa;color:var(--navy)}
+.live-combo-list .live-combo-empty{color:var(--muted);cursor:default}
+.record-dialog .live-combo input:invalid:not(:focus):not(:placeholder-shown){border-color:#c0394b}
+.live-sale-header{align-items:start}
+.live-sale-header .live-sale-address{grid-column:1/-1}
+.live-sale-lines-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.record-dialog .live-sale-lines-heading h3{margin:0}
+.record-dialog .live-sale-lines-heading .dialog-secondary{height:32px;min-height:32px;padding:0 12px;font-size:.72rem;font-weight:700}
+.record-dialog .live-sale-line{grid-template-columns:minmax(150px,2fr) minmax(112px,1.1fr) minmax(80px,.9fr) minmax(70px,.8fr) 30px;align-items:end}
+.live-stepper{display:grid;grid-template-columns:30px minmax(0,1fr) 30px;border:1px solid var(--line);border-radius:9px;background:#fff;overflow:hidden}
+.record-dialog .live-stepper input{height:34px;min-height:34px;padding:6px 2px;border:0;border-radius:0;text-align:center;-moz-appearance:textfield;appearance:textfield}
+.live-stepper input::-webkit-outer-spin-button,.live-stepper input::-webkit-inner-spin-button{margin:0;-webkit-appearance:none}
+.live-stepper button{padding:0;color:var(--ocean);border:0;background:#f2f7f6;font:700 .9rem/1 "DM Sans",system-ui,sans-serif;cursor:pointer}
+.live-stepper button:hover{background:#e3f1f5}
+.live-stepper:focus-within{border-color:var(--ocean);box-shadow:0 0 0 3px rgba(8,125,164,.12)}
+.record-dialog .field input[data-price]{color:var(--navy);background:#eef4f3;font-weight:700;cursor:default}
+.live-line-remove{width:30px;height:36px;padding:0;color:var(--muted);border:1px solid var(--line);border-radius:9px;background:#fff;font:500 1.05rem/1 "DM Sans",system-ui,sans-serif;cursor:pointer}
+.live-line-remove:hover{color:#9e2727;border-color:#e4b9bf;background:#fff6f7}
+.live-sale-total{display:flex;margin:12px 0 0;justify-content:flex-end;align-items:baseline;gap:10px;color:var(--muted);font-size:.72rem;font-weight:700}
+.live-sale-total strong{color:var(--navy);font:800 1.05rem "Manrope",system-ui,sans-serif}
+.live-sale-schedule{margin:6px 0 0;text-align:right;color:var(--muted);font-size:.72rem;font-weight:600;line-height:1.5}
+.live-sale-schedule:empty{display:none}
+@media(max-width:560px){.record-dialog .live-sale-line{grid-template-columns:1fr 1fr}.record-dialog .live-sale-line>.field:first-child{grid-column:1/-1}.live-line-remove{justify-self:end}}
+/* Sales table: keep long product lists on one line; the full text is in the hover tooltip. */
+.records-table .cell-clip{display:inline-block;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
+.records-table span.cell-clip{max-width:150px}
+/* Table links read as normal text (still clickable); money columns are green. */
+.records-table a.record-action{padding:0;color:inherit;border-radius:0;background:none;font:inherit;text-decoration:none}
+.records-table a.record-action:hover,.records-table a.record-action:focus-visible{color:var(--ocean);text-decoration:underline}
+.records-table .cell-money,.records-table .cell-money a.record-action{color:#176b38;font-weight:700}
+.record-dialog .live-sale-total strong,.record-dialog .live-sale-line output[data-total]{color:#176b38}
