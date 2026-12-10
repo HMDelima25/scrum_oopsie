@@ -46,7 +46,7 @@ module.exports=async function listRecords(req,path){
             .select(
               path === "products"
                 ? "prodcode,unitprice,effdate"
-                : "transno,total,paid,balance",
+                : "transno,total,paid,balance,payment_mode,installment_days",
             )
             .in(
               key,
@@ -63,7 +63,40 @@ module.exports=async function listRecords(req,path){
             row.total = extra?.total ?? null;
             row.paid = extra?.paid ?? null;
             row.balance = extra?.balance ?? null;
+            row.payment_terms = extra?.payment_mode === "cod" ? "Cash on delivery"
+              : extra?.payment_mode === "installment" ? `Installment · ${extra.installment_days} days` : null;
           }
+        }
+      }
+      if (rows.length && path === "sales") {
+        // Each sale lists its products (from active detail lines) next to the transaction number.
+        const lines = check(
+          await req.app.locals.db
+            .from("salesdetail")
+            .select("transno,prodcode")
+            .eq("is_deleted", false)
+            .in("transno", rows.map((row) => row.transno))
+            .order("prodcode"),
+        );
+        const codes = [...new Set(lines.map((line) => line.prodcode))];
+        const products = codes.length
+          ? check(await req.app.locals.db.from("product").select("prodcode,description").in("prodcode", codes))
+          : [];
+        const nameByCode = new Map(products.map((product) => [product.prodcode, product.description]));
+        // Installment sales show when the next payment is due and how much it is.
+        const due = check(
+          await req.app.locals.db
+            .from("sales_next_payment")
+            .select("transno,next_due_date,next_amount")
+            .in("transno", rows.map((row) => row.transno)),
+        );
+        const dueBySale = new Map(due.map((entry) => [entry.transno, entry]));
+        for (const row of rows) {
+          row.next_payment_due = dueBySale.get(row.transno)?.next_due_date ?? null;
+          row.next_payment_amount = dueBySale.get(row.transno)?.next_amount ?? null;
+          const saleCodes = lines.filter((line) => line.transno === row.transno).map((line) => line.prodcode);
+          row.products = saleCodes.length ? saleCodes.map((code) => nameByCode.get(code) || code).join(", ") : null;
+          row.product_codes = saleCodes.length ? saleCodes.join(", ") : null;
         }
       }
       return {

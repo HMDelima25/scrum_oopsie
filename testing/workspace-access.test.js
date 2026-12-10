@@ -77,6 +77,18 @@ test("separate User, Staff and Admin workspaces preserve permission enforcement"
   assert.equal(admin.response.status, 200);
   assert.equal(admin.body.data.workspace, "admin");
 
+  for (const [account, path, home] of [
+    [user, "/UI-UX/modules/products/index.html", "/UI-UX/user/dashboard/index.html"],
+    [staff, "/UI-UX/user/profile/index.html", "/UI-UX/staff/modules/dashboard/index.html"],
+    [admin, "/UI-UX/modules/administrator/index.html", "/UI-UX/modules/dashboard/index.html"],
+    [admin, "/UI-UX/staff/profile/index.html", "/UI-UX/modules/dashboard/index.html"],
+  ]) {
+    const response = await fetch(base + path, { headers: { cookie: account.cookie } });
+    assert.equal(response.status, 403, path);
+    const page = await response.text();
+    assert.ok(page.includes("Restricted access") && page.includes(`href="${home}"`));
+  }
+
   for (const path of [
     "/UI-UX/staff/modules/dashboard/index.html",
     "/UI-UX/staff/modules/customers/index.html",

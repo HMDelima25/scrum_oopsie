@@ -60,7 +60,7 @@ function renderDatabaseSnapshot() {
 function renderDistribution(items, listSelector, donutSelector) {
   const total = items.reduce((sum, item) => sum + item.value, 0);
   let cursor = 0;
-  const colors = ["var(--gold)", "var(--ocean)", "var(--navy)"];
+  const colors = ["var(--gold)", "var(--ocean)", "var(--navy)", "#62c4dc", "#c98a2b", "#9fb0b4"];
   const stops = items.map((item, index) => {
     const start = cursor;
     cursor += (item.value / (total || 1)) * 100;
@@ -79,9 +79,17 @@ function renderHorizontalBars(items, selector) {
 
 function renderInsightViews(metrics, collectionRate) {
   document.querySelector("#operations-customers").textContent = metrics.customers;
+  const chip = (selector, count, noun) => {
+    const node = document.querySelector(selector);
+    if (node) node.textContent = `${count} ${noun}${count === 1 ? "" : "s"}`;
+  };
+  chip("#terms-count", metrics.customers, "account");
+  chip("#units-count", metrics.products, "product");
   document.querySelector("#operations-products").textContent = metrics.products;
   document.querySelector("#operations-sales").textContent = metrics.salesTransactions;
   renderDistribution(databaseData.insights.customerTerms, "#terms-list", "#terms-donut");
+  if (databaseData.insights.paymentPlans && document.querySelector("#plans-donut"))
+    renderDistribution(databaseData.insights.paymentPlans, "#plans-list", "#plans-donut");
   renderHorizontalBars(databaseData.insights.productUnits, "#unit-bars");
   document.querySelector("#operations-table").innerHTML = databaseData.recentRecords.map((record) => `<tr><td><strong>${record.title}</strong><span>${record.detail}</span></td><td>${record.module}</td><td>${record.owner}</td><td><span class="status status--${record.tone}">${record.status}</span></td><td>${record.date}</td></tr>`).join("");
 
@@ -162,15 +170,10 @@ document.querySelector("#chart-period").addEventListener("change", (event) => {
 });
 
 document.querySelector("#notifications-button").addEventListener("click", () => window.HopeNavigation.go("../user-management/index.html"));
-document.querySelector("#settings-button").onclick=() => window.HopeNavigation.go("../administrator/index.html");
 document.querySelector("#logout-button").onclick=async () => {
  await fetch("/api/auth/logout",{method:"POST",headers:{"content-type":"application/json"}}); location.assign("../../index.html");
 };
 document.querySelector("#view-all").addEventListener("click", () => window.HopeNavigation.go("../administrator/index.html"));
-document.querySelector("#profile-button").onclick=() => {
-  const popover = document.querySelector("#profile-popover");
-  popover.hidden = !popover.hidden;
-};
 
 document.querySelector(".workspace").addEventListener("keydown", (event) => {
   if (event.key === "Escape") closeMobileNavigation();

@@ -12,7 +12,7 @@ async function target(req) {
       .maybeSingle(),
   );
   if (!user || user.is_deleted) throw new HttpError(404, "User not found.");
-  if (req.user.role === "admin" && user.role !== "user")
+  if (req.user.role === "admin" && !["user", "customer"].includes(user.role))
     throw new HttpError(403, "Admins manage Users only.");
   return user;
 }
@@ -31,7 +31,7 @@ async function getUsersList(req, res) {
   const status=req.query.status||"active";
   if(!["active","inactive","all"].includes(status))throw new HttpError(400,"Unknown record status.");
   if(status!=="all")q=q.eq("is_deleted",status==="inactive");
-  if(req.user.role==="admin")q=q.eq("role","user");
+  if(req.user.role==="admin")q=q.in("role",["user","customer"]);
   q=require("../lib/table-query")(q,req.query,"users",safe.split(","),["id"],req.user);
   const limit=Math.min(200,Math.max(1,parseInt(req.query.limit)||50)),offset=Math.max(0,parseInt(req.query.offset)||0);
   const result=await q.range(offset,offset+limit-1);
@@ -77,9 +77,9 @@ async function updateUser(req, res) {
   if (b.role !== undefined) {
     if (req.user.role !== "superadmin")
       throw new HttpError(403, "Only Superadmin designates roles.");
-    if (account.account_type === "customer" && b.role !== "user")
+    if (account.account_type === "customer" && b.role !== account.role)
       throw new HttpError(403, "Customer accounts cannot be assigned employee roles.");
-    if (!["user", "admin"].includes(b.role))
+    if (!(account.account_type === "customer" ? [account.role] : ["user", "admin"]).includes(b.role))
       throw new HttpError(400, "Only User/Admin designation is supported.");
     update.role = b.role;
     if(b.role!=="user")update.permission_role_id=null;
@@ -105,6 +105,22 @@ async function toggleUserStatus(req, res) {
     throw new HttpError(403, "Superadmin approval required.");
   const data = await mutate(req, "update", { status }, { id: req.params.id });
   res.json({ status: "success", data });
+}
+async function archiveUser(req, res) {
+  const account = await target(req);
+  if (account.id === req.user.id || account.role === "superadmin")
+    throw new HttpError(403, "This account cannot be archived.");
+  if (req.get("if-match") && req.get("if-match") !== JSON.stringify(account.updated_at))
+    throw new HttpError(409, "This account changed. Reopen it before archiving.");
+  check(await req.app.locals.db.rpc("hope_mutate_checked", {
+    p_actor: req.user.id,
+    p_table: "users",
+    p_operation: "update",
+    p_key: { id: account.id },
+    p_data: { status: "blocked", is_deleted: true },
+    p_expected: account.updated_at,
+  }));
+  res.json({ status: "success" });
 }
 async function getUserRights(req, res) {
   const u = await target(req);
@@ -149,6 +165,7 @@ async function linkCustomerAccount(req, res) {
   res.json({ status: "success", data });
 }
 module.exports = {
+  archiveUser,
   getUsersList,
   addUser,
   updateUser,

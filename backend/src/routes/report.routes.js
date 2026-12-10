@@ -1,7 +1,6 @@
 const router = require("express").Router();
 const {
   requireUser,
-  requireAdmin,
   requireCustomerRecord,
 } = require("../middleware/auth.middleware");
 const { allowed } = require("../lib/permissions");
@@ -54,7 +53,11 @@ function rounded(value) {
 }
 router.get(
   "/product-sales",
-  requireAdmin,
+  (req, res, next) =>
+    ["admin", "superadmin"].includes(req.user?.role) ||
+    allowed(req.user, "sales.view")
+      ? next()
+      : next(new HttpError(403, "Sales access required.")),
   wrap(async (req, res) => {
     const requestedCustno = req.query.custno;
     if (

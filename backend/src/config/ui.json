@@ -21,7 +21,9 @@
       [
         "COD",
         "30D",
-        "45D"
+        "45D",
+        "60D",
+        "90D"
       ]
     ],
     "outstanding_balance": [
@@ -162,6 +164,29 @@
     ],
     "login_time": [
       "Login time",
+      "text"
+    ],
+    "products": [
+      "Product",
+      "text",
+      30
+    ],
+    "product_codes": [
+      "Product code",
+      "text",
+      20
+    ],
+    "payment_terms": [
+      "Payment",
+      "text",
+      30
+    ],
+    "next_payment_due": [
+      "Next payment due",
+      "date"
+    ],
+    "next_payment_amount": [
+      "Next payment",
       "text"
     ]
   },
@@ -414,6 +439,12 @@
         "filter": [
           "transno"
         ]
+      },
+      "products": {
+        "resource": "sale-details",
+        "filter": [
+          "transno"
+        ]
       }
     },
     "sale-details": {
@@ -547,7 +578,9 @@
         "options": [
           "COD",
           "30D",
-          "45D"
+          "45D",
+          "60D",
+          "90D"
         ]
       },
       {

@@ -45,12 +45,12 @@ test("HOPE database and backend integration", async (t) => {
   ).rows[0].id;
   let userId;
   await t.test(
-    "schema includes 27 RLS-protected tables and 36 actions plus 5 view gates",
+    "schema includes 28 RLS-protected tables and 36 actions plus 5 view gates",
     async () => {
       const a = await db.pg.query(
         `SELECT count(*)::int n FROM pg_tables WHERE schemaname='public' AND rowsecurity`,
       );
-      assert.equal(a.rows[0].n, 27);
+      assert.equal(a.rows[0].n, 28);
       assert.equal(
         (await db.pg.query("SELECT count(*)::int n FROM rights")).rows[0].n,
         41,
@@ -371,6 +371,16 @@ test("HOPE database and backend integration", async (t) => {
       assert.match(transno, /^TR\d{6}$/);
       const before = (await db.pg.query("SELECT count(*)::int n FROM sales"))
         .rows[0].n;
+      const fractionalSale = await request("POST", "/api/sales", {
+        salesdate: "2026-02-01",
+        custno: "T0001",
+        empno: "T0001",
+        lines: [{ prodcode: "TEST01", quantity: 1.01 }],
+      });
+      assert.equal(fractionalSale.status, 400);
+      assert.match(fractionalSale.body.message, /whole quantity/);
+      const fractionalEdit = await request("PATCH", `/api/sale-details/${transno}~TEST01`, { quantity: 1.01 });
+      assert.equal(fractionalEdit.status, 400);
       assert.equal(
         (
           await request("POST", "/api/sales", {

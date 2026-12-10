@@ -90,6 +90,9 @@ function data(c, input, update = false) {
       throw new HttpError(400, `Invalid value: ${k}`);
     if (typeof v === "number" && !Number.isFinite(v))
       throw new HttpError(400, `Invalid number: ${k}`);
+    if (c.table === "salesdetail" && k === "quantity" &&
+        (!Number.isSafeInteger(Number(v)) || Number(v) < 1))
+      throw new HttpError(400, "Enter a whole quantity of at least 1 for each sale item.");
   }
   return input;
 }
@@ -120,6 +123,35 @@ for (const [path, c] of Object.entries(resources)) {
     read,
     wrap(async (req, res) => {
       res.json(await listRecords(req,path));
+    }),
+  );
+  // Existing values for a text filter, so the filter box can offer them in a dropdown while still allowing typing.
+  router.get(
+    `/${path}/filter-values`,
+    read,
+    wrap(async (req, res) => {
+      const field = req.query.field;
+      const spec = (ui.tableFilters[path] || []).find((f) => f.field === field && f.type === "text");
+      if (!spec) throw new HttpError(400, "Unknown filter.");
+      const db = req.app.locals.db;
+      const values = new Set();
+      for (let offset = 0; offset < 5000; offset += 1000) {
+        const page = check(
+          await db.from(c.listView || c.table).select(field).eq("is_deleted", false)
+            .not(field, "is", null).order(field).range(offset, offset + 999),
+        );
+        for (const row of page) values.add(String(row[field]));
+        if (page.length < 1000) break;
+      }
+      const names = { customers: ["custno", (r) => r.custname, "custno,custname"], employees: ["empno", (r) => [r.firstname, r.lastname].filter(Boolean).join(" "), "empno,firstname,lastname"], products: ["prodcode", (r) => r.description, "prodcode,description"], departments: ["deptcode", (r) => r.deptname, "deptcode,deptname"], jobs: ["jobcode", (r) => r.jobname, "jobcode,jobname"] }[ui.lookups[path]?.[field]];
+      const labels = new Map();
+      const target = names && resources[ui.lookups[path][field]];
+      // Names come from another module, so only add them when that module is readable too.
+      if (target && names[0] === field && values.size && allowed(req.user, `${target.module}.${target.read || "view"}`)) {
+        for (const row of check(await db.from(target.table).select(names[2]).in(field, [...values])))
+          labels.set(String(row[field]), names[1](row) || "");
+      }
+      res.json({ status: "success", data: [...values].sort().map((value) => ({ value, label: labels.get(value) || "" })) });
     }),
   );
   router.get(
@@ -169,8 +201,15 @@ for (const [path, c] of Object.entries(resources)) {
         const b = object(req.body);
         if (!allowed(req.user, "sales.detailAdd"))
           throw new HttpError(403, "Add Sale Detail right is required.");
-        const { lines, ...header } = b;
+        const { lines, payment_mode, installment_days = null, ...header } = b;
         data(c, header);
+        if (payment_mode !== undefined) {
+          if (!["cod", "installment"].includes(payment_mode)
+            || (payment_mode === "installment" && ![30, 45, 60, 90].includes(installment_days))
+            || (payment_mode === "cod" && installment_days !== null))
+            throw new HttpError(400, "Choose cash on delivery or an installment of 30, 45, 60 or 90 days.");
+          Object.assign(header, { payment_mode, installment_days });
+        }
         if (!Array.isArray(lines) || !lines.length || lines.length > 200)
           throw new HttpError(400, "Provide 1–200 sale lines.");
         for (const line of lines) {

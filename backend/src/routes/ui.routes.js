@@ -60,7 +60,7 @@ router.get("/next-code/:resource",wrap(async(req,res)=>{
  res.json({status:"success",data:{field:code.field,code:value,prefix,prefixes}});
 }));
 const choices = {
-  customers: ["custno", "custname"],
+  customers: ["custno", "custname", "address", "payterm"],
   products: ["prodcode", "description", "unit"],
   employees: ["empno", "firstname", "lastname"],
   departments: ["deptcode", "deptname"],

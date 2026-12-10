@@ -7,55 +7,131 @@
     <title>Customer Portal | HOPE, Inc.</title>
     <link rel="stylesheet" href="/frontend/admin/ui/dashboard.css" />
     <link rel="stylesheet" href="/frontend/customer/portal.css" />
+    <link rel="stylesheet" href="/frontend/customer/shop.css?v=model-art-2" />
+    <link rel="stylesheet" href="/frontend/customer/wallet.css" />
+    <link rel="stylesheet" href="/frontend/customer/home.css" />
   </head>
   <body>
     <a class="skip-link" href="#portal-content">Skip to customer portal</a>
-    <main class="portal-shell" id="portal-content" data-portal-page="home" aria-busy="true">
-      <header class="portal-header">
-        <a class="portal-brand" href="/customer/index.html" aria-label="HOPE, Inc. customer portal">
+    <main class="dashboard-shell portal-shell" id="portal-content" data-portal-page="home" aria-busy="true">
+      <aside class="sidebar portal-sidebar" id="sidebar" aria-label="Customer portal sidebar">
+        <button class="brand-toggle" id="sidebar-toggle" type="button" aria-label="Expand navigation" aria-expanded="false">
           <span class="brand-symbol" aria-hidden="true"><i></i><i></i><i></i></span>
-          <span><strong>HOPE, Inc.</strong><small>Customer portal</small></span>
-        </a>
-        <nav class="portal-nav" aria-label="Customer navigation">
-          <a href="/customer/index.html" aria-current="page">Home</a>
-          <a href="/customer/account.html">My account</a>
-          <a href="/customer/sales.html">Sales history</a>
-          <a href="/customer/payments.html">Balance &amp; payments</a>
+          <span class="brand-title"><strong>HOPE, Inc.</strong><small>Customer portal</small></span>
+          <svg class="toggle-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7V5Z"/></svg>
+        </button>
+        <nav class="sidebar-nav portal-nav" aria-label="Customer navigation">
+          <a class="nav-icon is-active" href="/customer/index.html" aria-label="Home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>Home</span></a>
+          <a class="nav-icon" href="/customer/wallet.html" aria-label="Wallet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zm2 3v2h14V8zm2 6v2h5v-2z"/></svg><span>Wallet</span></a>
+          <a class="nav-icon" href="/customer/shop.html" aria-label="Shop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l2 13H3L5 8Zm4 0a3 3 0 0 1 6 0h2a5 5 0 0 0-10 0h2Z"/></svg><span>Shop</span></a>
         </nav>
-        <button class="portal-signout" id="portal-signout" type="button">Sign out</button>
-      </header>
-      <section class="portal-welcome" aria-labelledby="portal-title">
-        <p class="eyebrow">Customer workspace</p>
-        <h1 id="portal-title">Welcome<span id="portal-name"></span>.</h1>
-        <p class="portal-subtitle">Your dedicated HOPE, Inc. customer workspace.</p>
-      </section>
-      <section class="portal-card" aria-labelledby="account-title">
-        <div class="portal-card-icon" aria-hidden="true">◎</div>
-        <div>
-          <p class="eyebrow">Account status</p>
-          <h2 id="account-title">Checking your customer account</h2>
-          <p id="portal-status" role="status" aria-live="polite">Please wait while we confirm your account.</p>
+        <div class="sidebar-bottom">
+          <button class="nav-icon nav-icon--danger" id="portal-signout" type="button" aria-label="Sign out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3H4v18h6v-2H6V5h4V3Zm5.6 4.6L14.2 9l2 2H9v2h7.2l-2 2 1.4 1.4L20 12l-4.4-4.4Z"/></svg><span>Sign out</span></button>
+          <a class="profile-button" id="profile-button" href="/customer/account.html" aria-label="My account">
+            <span class="avatar" aria-hidden="true">CU</span><span class="profile-copy"><strong>Customer</strong><small>Customer portal</small></span>
+          </a>
         </div>
+      </aside>
+      <div class="workspace portal-page">
+        <button class="icon-button mobile-menu portal-mobile-menu" id="mobile-menu" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><span></span><span></span></button>
+      <section class="home-hero" aria-labelledby="portal-title">
+        <div class="home-hero-copy">
+          <p class="eyebrow" id="home-today">Customer workspace</p>
+          <h1 id="portal-title"><span id="home-greeting">Welcome</span><span id="portal-name"></span>.</h1>
+          <p class="home-hero-sub" id="home-hero-sub">Here is where your HOPE, Inc. account stands today.</p>
+          <p class="home-status" id="portal-status" role="status" aria-live="polite">Checking your customer account…</p>
+          <div class="home-actions">
+            <a class="home-action home-action--primary" href="/customer/shop.html">Browse the shop</a>
+            <a class="home-action" href="/customer/wallet.html?tab=bills">View bills</a>
+            <a class="home-action" href="/customer/account.html">My account</a>
+          </div>
+        </div>
+        <figure class="home-ring" aria-labelledby="home-ring-caption">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="home-ring-track" cx="60" cy="60" r="50"></circle>
+            <circle class="home-ring-value" id="home-ring-value" cx="60" cy="60" r="50" pathLength="100"></circle>
+          </svg>
+          <div class="home-ring-center"><strong id="home-ring-percent">—</strong><span>paid</span></div>
+          <figcaption id="home-ring-caption">Loading your totals…</figcaption>
+        </figure>
       </section>
-      <a class="portal-shortcut" href="/customer/account.html">
-        <span class="portal-shortcut-icon" aria-hidden="true">→</span>
-        <span><strong>Review your account</strong><small>View your customer account details</small></span>
-        <span class="portal-shortcut-arrow" aria-hidden="true">›</span>
-      </a>
-      <a class="portal-shortcut" href="/customer/sales.html">
-        <span class="portal-shortcut-icon" aria-hidden="true">$</span>
-        <span><strong>View sales history</strong><small>Review your transactions and recorded payments</small></span>
-        <span class="portal-shortcut-arrow" aria-hidden="true">›</span>
-      </a>
-      <a class="portal-shortcut" href="/customer/payments.html">
-        <span class="portal-shortcut-icon" aria-hidden="true">◎</span>
-        <span><strong>Balance &amp; payments</strong><small>Check your recorded outstanding balance and payment history</small></span>
-        <span class="portal-shortcut-arrow" aria-hidden="true">›</span>
-      </a>
+
+      <section class="home-kpis" aria-label="Account summary">
+        <article class="home-kpi home-kpi--balance">
+          <span class="home-kpi-label"><i aria-hidden="true">$</i>Outstanding balance</span>
+          <strong id="home-balance">—</strong>
+          <small id="home-balance-note">Recorded sales and payments</small>
+          <a class="wallet-text-link" href="/customer/wallet.html?tab=bills">View bills</a>
+        </article>
+        <article class="home-kpi home-kpi--due">
+          <span class="home-kpi-label"><i aria-hidden="true">◷</i>Next payment</span>
+          <strong id="home-due-amount">—</strong>
+          <small id="home-due-date">Nothing scheduled</small>
+          <span class="wallet-countdown" id="home-due-countdown" hidden></span>
+        </article>
+        <article class="home-kpi">
+          <span class="home-kpi-label"><i aria-hidden="true">▤</i>Purchases</span>
+          <strong id="home-purchase-count">—</strong>
+          <small id="home-open-note"></small>
+          <div class="wallet-progress" aria-hidden="true"><span id="home-open-bar"></span></div>
+        </article>
+        <article class="home-kpi">
+          <span class="home-kpi-label"><i aria-hidden="true">◎</i>Payment terms</span>
+          <strong id="home-payterm">—</strong>
+          <small id="home-custno"></small>
+        </article>
+      </section>
+
+      <div class="home-grid">
+        <section class="panel home-panel" aria-labelledby="home-chart-title">
+          <header class="wallet-panel-heading">
+            <div><p class="eyebrow">Spending</p><h2 id="home-chart-title">Purchases by month</h2></div>
+            <span class="wallet-legend"><span><i class="is-paid"></i>Paid</span><span><i class="is-unpaid"></i>Unpaid</span></span>
+          </header>
+          <div class="home-chart" id="home-month-chart" role="list"></div>
+          <p class="home-chart-note" id="home-chart-note"></p>
+        </section>
+        <section class="panel home-panel" aria-labelledby="home-soon-title">
+          <header class="wallet-panel-heading">
+            <div><p class="eyebrow">Schedule</p><h2 id="home-soon-title">Coming up</h2></div>
+            <a class="wallet-text-link" href="/customer/wallet.html?tab=bills">All bills</a>
+          </header>
+          <ul id="home-soon-list" class="wallet-timeline"></ul>
+          <div class="home-caught-up" id="home-soon-empty" hidden>
+            <span aria-hidden="true">✓</span>
+            <div><strong>You're all caught up</strong><p>No installments are waiting on you.</p></div>
+          </div>
+          <div class="home-plans" id="home-plans-wrap" hidden>
+            <h3>Installment plans</h3>
+            <ul id="home-plans" class="home-plan-list"></ul>
+          </div>
+        </section>
+      </div>
+
+      <section class="panel home-panel" aria-labelledby="home-recent-title">
+        <header class="wallet-panel-heading">
+          <div><p class="eyebrow">Latest activity</p><h2 id="home-recent-title">Recent purchases</h2></div>
+          <a class="wallet-text-link" href="/customer/wallet.html?tab=history">View history</a>
+        </header>
+        <div id="home-recent" class="home-recent-list"></div>
+      </section>
+
+      <section class="panel home-panel" aria-labelledby="home-picks-title">
+        <header class="wallet-panel-heading">
+          <div><p class="eyebrow">For you</p><h2 id="home-picks-title">Picked for you</h2></div>
+          <a class="wallet-text-link" href="/customer/shop.html">Go to shop</a>
+        </header>
+        <div id="home-picks" class="home-pick-list"></div>
+      </section>
+
       <p class="portal-message" id="portal-message" role="alert"></p>
       <footer class="portal-footer">HOPE, Inc. <span aria-hidden="true">·</span> Customer services</footer>
+      </div>
     </main>
+    <script src="/frontend/shared/navigation/navigation.js"></script>
     <script src="/frontend/shared/api/auth.js"></script>
     <script src="/frontend/customer/portal.js"></script>
+    <script src="/frontend/customer/product-image.js?v=model-art-2"></script>
+    <script src="/frontend/customer/home.js"></script>
   </body>
 </html>

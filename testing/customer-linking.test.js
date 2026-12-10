@@ -83,7 +83,7 @@ test("Customer linking is protected, validated, unique, and audited", async (t) 
   for (const page of [
     "/customer/index.html",
     "/customer/account.html",
-    "/customer/payments.html",
+    "/customer/wallet.html",
   ]) {
     const response = await fetch(`${base}${page}`, {
       headers: { cookie: linkedLogin.cookie },
@@ -122,8 +122,8 @@ test("Customer linking is protected, validated, unique, and audited", async (t) 
     headers: { cookie: unlinkedCustomer.cookie },
     redirect: "manual",
   });
-  assert.equal(deniedPortal.status, 302);
-  assert.equal(deniedPortal.headers.get("location"), "/UI-UX/index.html");
+  assert.equal(deniedPortal.status, 403);
+  assert.match(await deniedPortal.text(), /links your active customer record/);
   const anonymousPortal = await fetch(`${base}/customer/index.html`, {
     redirect: "manual",
   });
@@ -139,6 +139,6 @@ test("Customer linking is protected, validated, unique, and audited", async (t) 
     headers: { cookie: employee.cookie },
     redirect: "manual",
   });
-  assert.equal(employeePortal.status, 302);
-  assert.equal(employeePortal.headers.get("location"), "/UI-UX/modules/dashboard/index.html");
+  assert.equal(employeePortal.status, 403);
+  assert.match(await employeePortal.text(), /href="\/UI-UX\/user\/dashboard\/index.html"/);
 });

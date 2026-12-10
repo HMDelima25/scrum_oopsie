@@ -46,7 +46,7 @@ List parameters: `limit` (1–200, default 50), `offset`, and `status=active|ina
 
 | Resource     | Key                   | Writable data fields                                             |
 | ------------ | --------------------- | ---------------------------------------------------------------- |
-| customers    | custno                | custno, custname, address, payterm (COD/30D/45D)                 |
+| customers    | custno                | custno, custname, address, payterm (COD/30D/45D/60D/90D)                 |
 | products     | prodcode              | prodcode, description, unit (pc/ea/mtr/pkg/ltr)                  |
 | prices       | effdate~prodcode      | effdate, prodcode, unitprice                                     |
 | employees    | empno                 | empno, lastname, firstname, gender, birthdate, hiredate, sepdate |

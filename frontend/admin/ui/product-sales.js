@@ -1,4 +1,6 @@
 (() => {
+  if (window.hopeProductSalesLoaded) return;
+  window.hopeProductSalesLoaded = true;
   const escapeHtml = (value) =>
     String(value ?? "").replace(/[&<>"']/g, (character) => ({
       "&": "&amp;",
@@ -20,24 +22,32 @@
 
   function reportMarkup() {
     return `
-      <header class="panel-header product-sales-heading">
-        <div><p class="eyebrow">Product performance</p><h2>Sales by product</h2></div>
+      <header class="product-sales-heading">
+        <div class="product-sales-title">
+          <p class="eyebrow">Product performance</p><h2>Sales by product</h2>
+          <p class="product-sales-note">Revenue uses the price in effect on each sale date. The current unit price is shown separately.</p>
+        </div>
         <div class="product-sales-controls">
           <label class="product-sales-search"><span>Search products</span><input type="search" aria-label="Search products by name or code" placeholder="Product name or code"></label>
           <label class="product-sales-filter"><span>Customer/company</span><select aria-label="Filter by company"><option value="">All companies</option></select></label>
         </div>
       </header>
-      <p class="product-sales-note">Recorded sales value uses the effective price on each sale date. Current unit price is shown separately.</p>
       <p class="product-sales-status" role="status" aria-live="polite">Loading product sales…</p>
       <p class="product-sales-empty" role="status" aria-live="polite" hidden></p>
       <div class="product-sales-content" hidden>
-        <div class="product-sales-chart" role="list" aria-label="Recorded sales revenue by product"></div>
-        <div class="table-wrap">
-          <table class="product-sales-table">
-            <thead><tr><th>Product</th><th>Units sold</th><th>Sales</th><th>Recorded revenue</th><th>Current unit price</th></tr></thead>
-            <tbody></tbody>
-          </table>
-        </div>
+        <section class="product-sales-cell product-sales-cell--chart" aria-label="Revenue by product">
+          <h3 class="product-sales-cell-title">Revenue by product</h3>
+          <div class="product-sales-chart" role="list" aria-label="Recorded sales revenue by product"></div>
+        </section>
+        <section class="product-sales-cell product-sales-cell--table" aria-label="Product details">
+          <h3 class="product-sales-cell-title">Product details</h3>
+          <div class="table-wrap">
+            <table class="product-sales-table">
+              <thead><tr><th>Product</th><th>Units sold</th><th>Sales</th><th>Recorded revenue</th><th>Current unit price</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
         <p class="product-sales-missing" hidden></p>
       </div>`;
   }
@@ -217,9 +227,143 @@
     }
   }
 
+  // Compact mode (Sales page): net sales card + product bars that follow the sales table.
+  function compactMarkup() {
+    return `
+      <div class="product-sales-compact">
+        <article class="metric-card metric-card--dark product-sales-net" aria-label="Net sales">
+          <div class="card-heading"><span class="card-icon" aria-hidden="true">↗</span><span>Net sales</span></div>
+          <strong class="product-sales-net-total">$0.00</strong>
+          <p class="product-sales-net-note">Loading sales…</p>
+          <div class="mini-bars product-sales-months" aria-hidden="true"></div>
+        </article>
+        <section class="panel product-sales-bars" aria-label="Sales by product">
+          <p class="eyebrow">Sales by product</p>
+          <p class="product-sales-status" role="status" aria-live="polite">Loading product sales…</p>
+          <div class="product-sales-chart" role="list" aria-label="Recorded sales revenue by product"></div>
+        </section>
+      </div>`;
+  }
+
+  function compactLines(root) {
+    const lines = reportData.get(root)?.lines;
+    const table = reportData.get(root)?.table;
+    if (!lines || !table) return lines;
+    if (table.view === "sale-details") {
+      const keys = new Set(table.rows.map((row) => `${row.transno}|${row.prodcode}`));
+      return lines.filter((line) => keys.has(`${line.transno}|${line.prodcode}`));
+    }
+    const transactions = new Set(table.rows.map((row) => row.transno));
+    return lines.filter((line) => transactions.has(line.transno));
+  }
+
+  function renderCompact(root) {
+    const lines = compactLines(root);
+    if (!lines) return;
+    const status = root.querySelector(".product-sales-status");
+    const byProduct = new Map();
+    const byMonth = new Map();
+    const transactions = new Set();
+    let cents = 0;
+    for (const line of lines) {
+      const value = Math.round(Number(line.line_total || 0) * 100);
+      cents += value;
+      transactions.add(line.transno);
+      const product = byProduct.get(line.prodcode) || { description: line.description, cents: 0 };
+      product.cents += value;
+      byProduct.set(line.prodcode, product);
+      const month = String(line.salesdate || "").slice(0, 7);
+      if (month) byMonth.set(month, (byMonth.get(month) || 0) + value);
+    }
+    root.querySelector(".product-sales-net-total").textContent = amount(cents / 100);
+    root.querySelector(".product-sales-net-note").textContent =
+      `${transactions.size} saved sales transaction${transactions.size === 1 ? "" : "s"}`;
+    const months = [...byMonth.entries()].sort(([a], [b]) => a.localeCompare(b)).slice(-6);
+    const peak = Math.max(1, ...months.map(([, value]) => value));
+    root.querySelector(".product-sales-months").innerHTML = months
+      .map(([, value]) => `<i style="--h:${Math.max(12, Math.round((value / peak) * 100))}%"></i>`)
+      .join("");
+    const products = [...byProduct.entries()]
+      .map(([prodcode, product]) => ({
+        prodcode,
+        description: product.description,
+        recorded_sales_total: product.cents / 100,
+      }))
+      .sort((a, b) => b.recorded_sales_total - a.recorded_sales_total || a.description.localeCompare(b.description));
+    renderChart(root.querySelector(".product-sales-chart"), products);
+    status.classList.remove("is-error");
+    status.textContent = products.length ? "" : "No product sales match the table.";
+  }
+
+  async function loadCompact(root) {
+    activeRequest?.abort();
+    activeRequest = new AbortController();
+    const status = root.querySelector(".product-sales-status");
+    try {
+      const response = await fetch("/api/reports/product-sales", {
+        credentials: "same-origin",
+        signal: activeRequest.signal,
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || "Product sales could not be loaded.");
+      if (!Array.isArray(result.data?.products)) throw new Error("Product sales response was incomplete.");
+      const lines = result.data.products.flatMap((product) =>
+        (product.sales || []).map((sale) => ({
+          ...sale,
+          prodcode: product.prodcode,
+          description: product.description,
+        })),
+      );
+      reportData.set(root, { ...reportData.get(root), lines });
+      renderCompact(root);
+    } catch (error) {
+      if (error.name === "AbortError") return;
+      status.textContent = error.message || "Product sales could not be loaded.";
+      status.classList.add("is-error");
+    }
+  }
+
+  function mountCompact(root) {
+    // Two separate cells (net sales card, bar chart) instead of one shared panel.
+    root.classList.remove("panel");
+    root.classList.add("product-sales-report-panel", "product-sales-report-panel--compact");
+    root.innerHTML = compactMarkup();
+    if (window.hopeSalesRows) reportData.set(root, { table: window.hopeSalesRows });
+    const onRows = (event) => {
+      if (!root.isConnected) return;
+      reportData.set(root, { ...reportData.get(root), table: event.detail });
+      renderCompact(root);
+    };
+    const onVisible = () => {
+      if (!document.hidden && root.isConnected) loadCompact(root);
+    };
+    const onChanged = () => {
+      if (root.isConnected) loadCompact(root);
+    };
+    document.addEventListener("hope:sales-rows", onRows);
+    document.addEventListener("hope:sales-changed", onChanged);
+    document.addEventListener("visibilitychange", onVisible);
+    loadCompact(root);
+    refreshTimer = setInterval(() => {
+      if (!document.hidden) loadCompact(root);
+    }, 30000);
+    document.addEventListener(
+      "hope:leave",
+      () => {
+        clearInterval(refreshTimer);
+        activeRequest?.abort();
+        document.removeEventListener("hope:sales-rows", onRows);
+        document.removeEventListener("hope:sales-changed", onChanged);
+        document.removeEventListener("visibilitychange", onVisible);
+      },
+      { once: true },
+    );
+  }
+
   function mount(root) {
     if (root.dataset.productSalesInitialized) return;
     root.dataset.productSalesInitialized = "true";
+    if (root.dataset.productSalesReport === "compact") return mountCompact(root);
     root.classList.add("panel", "product-sales-report-panel");
     root.innerHTML = reportMarkup();
     const select = root.querySelector("select");

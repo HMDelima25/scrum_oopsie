@@ -76,4 +76,23 @@ test("Built-in Admin and User roles are the single, editable role list", async (
   const promoted = await account("member");
   assert.equal(promoted.role_name, "Admin");
   assert.equal(Object.values(promoted.rights).filter(Boolean).length, Object.values(adminRole.rights).filter(Boolean).length);
+
+  const customerRole = (await req("root", "GET", "/api/admin/system-roles?account_roles=true")).body.data[0];
+  assert.equal(customerRole.name, "Customer");
+  assert.equal(customerRole.permission_count, 0);
+  const visible = await req("root", "GET", "/api/admin/roles?account_roles=true");
+  assert.equal(visible.status, 200);
+  assert.deepEqual(visible.body.data.map((role) => role.name).sort(), ["Admin", "Staff"]);
+  const searched = await req("root", "GET", "/api/admin/roles?account_roles=true&q=Staff");
+  assert.deepEqual(searched.body.data.map((role) => role.name), ["Staff"]);
+
+  await req("custom", "POST", "/api/auth/login", { identifier: "custom", password });
+  const archive = (actor, target) => req(actor, "POST", `/api/admin/users/${ids[target]}/archive`);
+  assert.equal((await archive("manager", "member")).status, 403);
+  assert.equal((await archive("root", "root")).status, 403);
+  assert.equal((await archive("manager", "custom")).status, 200);
+  assert.deepEqual((await db.pg.query("SELECT status,is_deleted,role FROM users WHERE id=$1", [ids.custom])).rows[0],
+    { status: "blocked", is_deleted: true, role: "user" });
+  assert.equal((await req("custom", "GET", "/api/auth/me")).status, 401);
+  assert.notEqual((await req("custom", "POST", "/api/auth/login", { identifier: "custom", password })).status, 200);
 });

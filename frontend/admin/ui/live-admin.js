@@ -1,3 +1,15 @@
+// Quantity boxes accept whole numbers only: the decimal point, comma, exponent and sign keys are blocked,
+// and a pasted decimal such as 1.01 is cut down to its whole number.
+document.addEventListener("keydown", (event) => {
+  if (event.target instanceof HTMLInputElement && event.target.matches("[data-whole-number]")
+    && [".", ",", "e", "E", "+", "-"].includes(event.key)) event.preventDefault();
+}, true);
+document.addEventListener("input", (event) => {
+  const box = event.target;
+  if (!(box instanceof HTMLInputElement) || !box.matches("[data-whole-number]") || /^\d*$/.test(box.value)) return;
+  const whole = Math.trunc(Math.abs(Number(String(box.value).replace(",", "."))));
+  box.value = Number.isFinite(whole) && whole > 0 ? String(whole) : "";
+}, true);
 /* The application reads and writes through the session-authenticated backend.
    No Supabase secret or seeded business rows are shipped to the browser. */
 (() => {
@@ -62,7 +74,7 @@
       name: "Name",
       username: "Username",
       email: "Email",
-      role: "System role",
+      role: "Role",
       permission_role: "Permission role",
       permission_count: "Permissions",
       members: "Members",
@@ -143,25 +155,74 @@
   function syncAccess(access){
     if(!access||JSON.stringify([user.role,user.rights])===JSON.stringify([access.role,access.rights]))return false;
     user.role=access.role;user.rights=access.rights;rowCache.clear();
-    const template=document.createElement('template');template.innerHTML=window.hopeSidebarTemplate;
-    const nav=document.querySelector('.sidebar-nav');nav.innerHTML=template.content.querySelector('.sidebar-nav').innerHTML;
-    const routes={Dashboard:['dashboard',true],Customers:['customers',can('customers.view')],Products:['products',can('products.view')],'Human Resources':['human-resources',can('hr.view')],Sales:['sales',can('sales.view')],'User Management':['user-management',admin()]};
-    nav.querySelectorAll('a').forEach(a=>{const item=routes[a.getAttribute('aria-label')];if(!item?.[1]){a.remove();return;}a.href='../'+item[0]+'/index.html';a.classList.toggle('is-active',item[0]===module);a.removeAttribute('aria-current');if(item[0]===module)a.setAttribute('aria-current','page');});
+    const template=document.createElement('template');template.innerHTML=window.hopeSidebarTemplate||'';
+    const freshNav=template.content.querySelector('.sidebar-nav');if(freshNav)refreshSidebarLinks(freshNav);
     renderTabs();
     const save=document.querySelector('#live-save');if(save&&!permitted(document.querySelector('[data-record-key]')?.dataset.recordKey?1:0)){save.disabled=true;document.querySelector('.live-dialog-notice').textContent='Your permissions changed. This action is no longer available.';}
     const fire=document.querySelector('#live-confirm-fire');if(fire&&(!admin()||!can('hr.empEdit')||!can('hr.empDelete'))){fire.disabled=true;document.querySelector('.live-dialog-notice').textContent='Your permissions changed. Firing this employee is no longer available.';}
     const priceSave=document.querySelector('#live-price-save');if(priceSave&&(!can('products.priceAdd')||!can('products.priceEdit'))){priceSave.disabled=true;document.querySelector('.live-dialog-notice').textContent='Your price permissions changed. Reopen this product before continuing.';}
     return true;
   }
-  // The role has no view permission for this module: keep navigation, show a notice, load nothing.
+  function allowedViews() {
+    return (schema.groups[module] || []).filter((key) => {
+      if (key === "reports") return can("reports.view") && Object.values(reportRights).some((right) => can("reports." + right));
+      const resource = schema.resources[key];
+      return !resource || can(`${resource.module}.${resource.read || "view"}`);
+    });
+  }
+
+  function refreshSidebarLinks(source) {
+    const nav = app.querySelector(".sidebar-nav");
+    nav.replaceChildren(...Array.from(source.children, (child) => child.cloneNode(true)));
+    const routes = {
+      Dashboard: ["dashboard", true], Customers: ["customers", can("customers.view")],
+      Products: ["products", can("products.view")], "Human Resources": ["human-resources", can("hr.view")],
+      Sales: ["sales", can("sales.view")], Reports: ["reports", can("reports.view") && Object.values(reportRights).some((right) => can("reports." + right))],
+      "User Management": ["user-management", admin()],
+    };
+    const administration = [...nav.querySelectorAll(".nav-section-label")].find((node) => node.textContent.trim() === "ADMINISTRATION");
+    const salesLink = nav.querySelector('[aria-label="Sales"]');
+    if (routes.Reports[1] && salesLink && administration && !nav.querySelector('[aria-label="Reports"]')) {
+      const link = salesLink.cloneNode(true);
+      link.setAttribute("aria-label", "Reports");
+      link.dataset.page = "Reports";
+      link.querySelector("span").textContent = "Reports";
+      administration.before(link);
+    }
+    nav.querySelectorAll("a").forEach((link) => {
+      const [key, allowed] = routes[link.getAttribute("aria-label")] || [];
+      if (!allowed) { link.remove(); return; }
+      link.href = `../${key}/index.html`;
+      link.classList.toggle("is-active", key === module);
+      if (key === module) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
+    for (const heading of nav.querySelectorAll(".nav-section-label")) {
+      if (!heading.nextElementSibling?.matches("a")) heading.remove();
+    }
+  }
+
   function showNoPermission(){
-    for(const id of ['#live-tabs','#live-toolbar','#live-filters','#live-add'])document.querySelector(id)?.setAttribute('hidden','');
+    const content = document.querySelector("#live-content");
+    const tools = content.querySelector(".live-tools-host");
+    if (tools) content.before(tools);
+    for(const id of ['#live-toolbar','#live-filters','#live-add','[data-product-sales-report]']) document.querySelector(id)?.setAttribute('hidden','');
+    app.querySelector("#live-dialog")?.close();
+    renderTabs();
     document.querySelector('#live-status').textContent='';
-    document.querySelector('#live-content').innerHTML='<article class="panel live-no-permission" role="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 8h-1V6a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v10h14V10a2 2 0 0 0-2-2Zm-7-2a2 2 0 0 1 4 0v2h-4V6Zm3 9.7V18h-2v-2.3a2 2 0 1 1 2 0Z"/></svg><h2>You don&#39;t have permission to view this</h2><p>Your assigned role does not include access to this module. Contact an administrator if you need it.</p></article>';
+    const dashboard = document.body.dataset.workspace === "staff" ? "/UI-UX/staff/modules/dashboard/index.html" : "/UI-UX/modules/dashboard/index.html";
+    document.querySelector('#live-content').innerHTML=`<article class="panel live-no-permission" role="note">
+      <div class="live-permission-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg></div>
+      <p class="eyebrow">Restricted access</p><h2>You don&#39;t have permission to view this</h2>
+      <p>Your role doesn’t include access to this section. Contact an administrator if you need it for your work.</p>
+      <a class="live-permission-back" href="${dashboard}">Back to dashboard</a>
+    </article>`;
   }
   function renderTabs(){
-    const views=(schema.groups[module]||[]).filter(key=>{const r=schema.resources[key];return !r||can(`${r.module}.${r.read||'view'}`);});
-    document.querySelector('#live-tabs').innerHTML=views.map(key=>`<button type="button" role="tab" data-view="${key}" aria-selected="${key===view}" class="${key===view?'is-active':''}">${h(label(key))}</button>`).join('');
+    const views=allowedViews();
+    const tabs=document.querySelector('#live-tabs');
+    tabs.hidden=!views.length;
+    tabs.innerHTML=views.map(key=>`<button type="button" role="tab" data-view="${key}" aria-selected="${key===view}" class="${key===view?'is-active':''}">${h(label(key))}</button>`).join('');
   }
   const toolIcon=(name)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${({filter:'<path d="M4 5h16l-6 7v6l-4 2v-8L4 5Z"/>',sort:'<path d="M4 7h15M4 12h11M4 17h7"/>',asc:'<path d="m7 9 4-4 4 4M11 5v14M17 14h3M17 18h2"/>',desc:'<path d="m7 15 4 4 4-4M11 19V5M17 6h2M17 10h3"/>',group:'<path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"/>',reset:'<path d="M4 10a8 8 0 1 1 1 8M4 10V4M4 10h6"/>'})[name]}</svg>`;
   function updateFilterIcon(){const n=Object.values(extraFilters).filter(Boolean).length;const button=document.querySelector('#live-filter-toggle');button.innerHTML=toolIcon('filter')+(n?`<span class="live-tool-count" aria-hidden="true">${n}</span>`:'');button.setAttribute('aria-label',n?`Filter records (${n} active)`:'Filter records');button.title=n?`Filters: ${n} active`:'Filter records';button.classList.toggle('is-active',n>0);}
@@ -169,59 +230,50 @@
   function closeTools(returnFocus=false){for(const [panel,trigger]of [['#live-filters','#live-filter-toggle'],['#live-sort-panel','#live-sort-toggle'],['#live-group-panel','#live-group-toggle']]){if(returnFocus&&!document.querySelector(panel).hidden)document.querySelector(trigger).focus();document.querySelector(panel).hidden=true;document.querySelector(trigger).setAttribute('aria-expanded','false');}}
   async function shell() {
     const presentation = ({"customers":{"eyebrow":"Customer management","description":"Manage customer records, addresses, and payment terms."},"products":{"eyebrow":"Product management","description":"Maintain the product catalog and open each product's price history."},"human-resources":{"eyebrow":"People and organization","description":"Review employee records and open job history without exposing it in navigation."},"sales":{"eyebrow":"Sales management","description":"Review transaction headers and open their detail lines and payments."},"reports":{"eyebrow":"Reporting and analytics","description":"Run the business reports permitted for this workspace."},"user-management":{"eyebrow":"Administration","description":"Review users and arrange permission-based roles."}})[module] || {eyebrow:document.body.dataset.workspace==="staff"?"Staff workspace":"Administrator workspace",description:""};
-    const links = [
-      ["dashboard", "Dashboard", true],
-      ["customers", "Customers", can("customers.view")],
-      ["products", "Products", can("products.view")],
-      ["human-resources", "Human Resources", can("hr.view")],
-      ["sales", "Sales", can("sales.view")],
-      ["reports", "Reports", can("reports.view")],
-      ["user-management", "User Management", admin()],
-      ["administrator", "System settings", user.role === "superadmin"],
-    ];
-    const originalSidebar = window.hopeSidebarTemplate || await (await fetch("/frontend/shared/sidebar/original-sidebar.html",{signal:lifecycle.signal})).text();
-    window.hopeSidebarTemplate=originalSidebar;
+    // Keep the sidebar markup only when it really is the sidebar: an error page (for example while
+    // the server restarts) must not be cached, or every later page switch would break.
+    let originalSidebar = window.hopeSidebarTemplate;
+    if (!originalSidebar?.includes('id="sidebar"')) {
+      const response = await fetch("/frontend/shared/sidebar/original-sidebar.html",{signal:lifecycle.signal,cache:"no-cache"});
+      const markup = response.ok ? await response.text() : "";
+      originalSidebar = markup.includes('id="sidebar"') ? markup : "";
+      if (originalSidebar) window.hopeSidebarTemplate = originalSidebar;
+      else if (!app.querySelector("#sidebar")) throw new Error("The navigation could not be loaded. Refresh the page to try again.");
+    }
     if(lifecycle.signal.aborted)return;
     const template=document.createElement("template");
     template.innerHTML = `${originalSidebar}<section class="workspace module-workspace"><header class="topbar module-topbar"><div><p class="eyebrow">${h(presentation.eyebrow)}</p><h1>${h(module === "dashboard" ? "Dashboard" : module === "human-resources" ? "Human Resources" : module === "user-management" ? "User Management" : module === "administrator" ? "Administration" : label(module))}</h1><p class="subtitle">${h(presentation.description)}</p></div><div class="module-topbar-actions"><button id="live-menu" class="icon-button mobile-menu" type="button" aria-label="Open navigation" aria-expanded="false"><span></span><span></span></button><button id="live-add" class="module-primary" type="button" hidden>Add record</button></div></header><div class="entity-tabs" id="live-tabs" role="tablist" aria-label="Views"></div><div class="live-tools-host"><div class="module-toolbar" id="live-toolbar"><label class="live-filter">Records<select id="live-filter"><option value="active">Active</option><option value="inactive">Inactive</option><option value="all">All</option></select></label><div class="live-tool-icons"><button type="button" class="live-tool-icon" id="live-filter-toggle" aria-label="Filter records" title="Filter records" aria-expanded="false" aria-controls="live-filters">${toolIcon('filter')}</button><button type="button" class="live-tool-icon" id="live-sort-toggle" aria-label="Choose sort column" title="Sort by" aria-expanded="false" aria-controls="live-sort-panel">${toolIcon('sort')}</button><button type="button" class="live-tool-icon" id="live-sort-order" aria-label="Sort order: ascending" title="Ascending">${toolIcon('asc')}</button><button type="button" class="live-tool-icon" id="live-group-toggle" aria-label="Group records" title="Group by" aria-expanded="false" aria-controls="live-group-panel">${toolIcon('group')}</button></div><label class="module-search"><span class="sr-only">Search records</span><input id="live-search" type="search" placeholder="Search records" aria-label="Search records"></label></div><div id="live-filters" class="live-table-filters live-tool-panel" hidden aria-label="Table filters"></div><div id="live-sort-panel" class="live-tool-panel live-sort-panel" hidden><label class="field"><span>Sort by</span><select id="live-sort-field" aria-label="Sort column"></select></label></div><div id="live-group-panel" class="live-tool-panel live-group-panel" hidden><label class="field"><span>Group by</span><select id="live-group-field" aria-label="Group by column"><option value="">No grouping</option></select></label></div></div><p id="live-status" role="status" aria-live="polite">Loading records…</p><div id="live-content"></div></section><dialog id="live-dialog" class="record-dialog record-dialog--wide" aria-labelledby="live-dialog-title"></dialog><div id="live-context" class="live-context" role="menu" hidden></div>`;
     const existingSidebar=app.querySelector("#sidebar");
     app.querySelectorAll(":scope > :not(#sidebar)").forEach(el=>el.remove());
-    if(existingSidebar)template.content.querySelector("#sidebar").remove();
+    if(existingSidebar)template.content.querySelector("#sidebar")?.remove();
     app.append(template.content);
-    if(module==="sales"&&admin()){
+    if(module==="sales"&&can("sales.view")){
+      // Title, tabs, then the sales graph, then the table and its tools.
+      window.hopeSalesRows=null;
       const report=document.createElement("article");
       report.className="panel product-sales-report-panel";
-      report.dataset.productSalesReport="";
-      document.querySelector("#live-content").before(report);
+      report.dataset.productSalesReport="compact";
+      document.querySelector("#live-tabs").after(report);
+      if(!window.hopeProductSalesLoaded){const script=document.createElement("script");script.src="/frontend/admin/ui/product-sales.js";document.body.append(script);}
     }
-    // Restore Natalia's original navigation markup; retain only live access filtering and handlers.
-    const routeKeys = {Dashboard:"dashboard",Customers:"customers",Products:"products","Human Resources":"human-resources",Sales:"sales",Reports:"reports","User Management":"user-management"};
-    if(can("reports.view")){
-      const salesLink=template.content.querySelector('[aria-label="Sales"]');
-      const adminLabel=[...template.content.querySelectorAll('.nav-section-label')].find(label=>label.textContent.trim()==='ADMINISTRATION');
-      if(salesLink&&adminLabel){const reportsLink=salesLink.cloneNode(true);reportsLink.setAttribute('aria-label','Reports');reportsLink.dataset.page='Reports';reportsLink.querySelector('span').textContent='Reports';adminLabel.before(reportsLink);}
-    }
-    document.querySelectorAll(".sidebar-nav a").forEach(a => {
-      const key=routeKeys[a.getAttribute("aria-label")]; const permittedLink=links.find(l=>l[0]===key);
-      if(!permittedLink?.[2]) {a.remove();return;}
-      a.href=`../${key}/index.html`; a.classList.toggle("is-active",key===module); a.removeAttribute("aria-current");
-      if(key===module)a.setAttribute("aria-current","page");
-    });
+    const sidebarSource = document.createElement('template');
+    sidebarSource.innerHTML = originalSidebar;
+    const sourceNav=sidebarSource.content.querySelector('.sidebar-nav');if(sourceNav)refreshSidebarLinks(sourceNav);
     const expanded=localStorage.getItem("hopeSidebarExpanded")==="true";
     function expand(value){document.querySelector("#sidebar").classList.toggle("is-expanded",value);app.classList.toggle("sidebar-expanded",value);const toggle=document.querySelector("#sidebar-toggle");toggle.setAttribute("aria-expanded",String(value));toggle.setAttribute("aria-label",value?"Collapse navigation":"Expand navigation");localStorage.setItem("hopeSidebarExpanded",String(value));}
     expand(expanded);document.querySelector("#sidebar-toggle").onclick=null;
     document.querySelector("#logout-button").id="live-logout";
-    const settingsButton=document.querySelector("#settings-button");
-    if(user.role==="superadmin")settingsButton.onclick=()=>window.HopeNavigation.go("../administrator/index.html");
-    else settingsButton.remove();
     if(document.body.dataset.workspace==="staff"){
       document.querySelector('.brand-title small').textContent='Staff ERP';
-      document.querySelector('#profile-button').setAttribute('aria-label','Open staff profile');
+      document.querySelector('#profile-button').setAttribute('aria-label','My Profile');
     }
     document.querySelector(".profile-copy strong").textContent=user.name;
     document.querySelector(".profile-copy small").textContent=user.role;
     document.querySelector(".avatar").textContent=user.name.split(/\s+/).map(n=>n[0]).slice(0,2).join("");
-    document.querySelector("#profile-button").onclick=()=>{const old=document.querySelector("#live-profile-popover");if(old){old.remove();return;}const pop=document.createElement("div");pop.id="live-profile-popover";pop.className="module-profile-popover";pop.innerHTML=document.body.dataset.workspace==='staff'?`<strong>${h(user.name)}</strong><span>${h(user.permission_role?.name||'Staff')}</span><a href="/UI-UX/staff/profile/index.html">My Profile</a><a href="/UI-UX/staff/access/index.html">My Access</a><a href="/UI-UX/staff/security/index.html">Security</a>`:`<strong>${h(user.name)}</strong><span>${h(user.username||user.email)}</span>${user.email?'<a href="/api/auth/google?link=1">Link Google</a>':''}`;app.append(pop);};
+    const profilePath = document.body.dataset.workspace === "staff"
+      ? "/UI-UX/staff/profile/index.html" : "/UI-UX/modules/profile/index.html";
+    document.querySelector("#profile-button").setAttribute("aria-label", "My Profile");
+    document.querySelector("#profile-button").onclick = () => location.assign(profilePath);
     app.setAttribute("aria-busy", "false");
     document.querySelector("#live-menu").onclick = (e) => {
       const open = document
@@ -252,18 +304,17 @@
       query = e.target.value;
       clearTimeout(searchTimer);searchTimer=setTimeout(refreshTable,250);
     };
-    const views = (schema.groups[module] || []).filter((key) => {
-      const r = schema.resources[key];
-      return !r || can(`${r.module}.${r.read || "view"}`);
-    });
+    const views = allowedViews();
     const requestedView=new URLSearchParams(location.search).get("view");
-    view = views.includes(requestedView)?requestedView:views[0];
+    view = (schema.groups[module] || []).includes(requestedView) ? requestedView : views[0];
     renderTabs();
     document.querySelector("#live-tabs").onclick = (e) => {
       const button = e.target.closest("[data-view]");
-      if (!button) return;
+      if (!button || !allowedViews().includes(button.dataset.view)) return;
       listAbort?.abort();loading=false;queued=false;version++;
       view = button.dataset.view;sortField=null;descending=false;groupBy="";closeTools();extraFilters={};auxiliaryRows=[];auxiliaryTarget=null;auxiliaryColumns="";
+      const report = app.querySelector("[data-product-sales-report]");
+      if (report) report.hidden = false;
       page = 0;
       query = "";
       document.querySelector("#live-search").value = "";
@@ -302,12 +353,34 @@
   }
   function updateSortButton(){const button=document.querySelector('#live-sort-order');button.innerHTML=toolIcon(descending?'desc':'asc');button.setAttribute('aria-label','Sort order: '+(descending?'descending':'ascending'));button.title=descending?'Descending':'Ascending';}
   function tableParams(){const params=new URLSearchParams({status:filter,limit:groupBy?"200":"50",offset:groupBy?"0":String(page*50),sort:sortField||cfg()?.pk[0]||"name",direction:descending?"desc":"asc"});if(query.trim())params.set("q",query.trim());for(const [key,value]of Object.entries(extraFilters))if(value!=="")params.set("f_"+key,value);return params;}
+  // Sends every row that matches the table's filter and search (all pages) to the sales graph.
+  let salesRowsKey="";
+  async function publishSalesRows(endpoint,result,firstPage,signal){
+    const url=new URL(endpoint,location.origin);url.searchParams.delete("offset");url.searchParams.delete("limit");
+    const key=url.search+"|"+(result.count??"")+"|"+firstPage;
+    if(key===salesRowsKey)return;salesRowsKey=key;
+    const publishedView=view;
+    try{
+      const complete=(groupBy||page===0)&&(result.count??result.data.length)<=result.data.length;
+      const pageAt=offset=>{url.searchParams.set("limit","200");url.searchParams.set("offset",String(offset));return request(url.pathname+url.search,{signal});};
+      const all=complete?result:await window.HopeTableGroups.collectPages(await pageAt(0),pageAt,signal);
+      if(salesRowsKey!==key||publishedView!==view)return;
+      window.hopeSalesRows={view:publishedView,rows:all.data};document.dispatchEvent(new CustomEvent("hope:sales-rows",{detail:window.hopeSalesRows}));
+    }catch(error){if(error.name!=="AbortError")salesRowsKey="";}
+  }
   function refreshTable(){
     clearTimeout(searchTimer);page=0;initialRecords=null;
     if(["reports","audit-log","activities","registration-decisions"].includes(view)){paintAuxRows();return;}
     listAbort?.abort();loading=false;queued=false;version++;load(true);
   }
   function filterSpecs(fields=[]){return schema.tableFilters?.[view]||fields.filter(f=>!['new_values','old_values'].includes(f)).map(field=>({field,type:schema.fields[field]?.[1]==="number"||typeof auxiliaryRows.find(r=>r[field]!=null)?.[field]==="number"?"number":schema.fields[field]?.[1]==="date"?"date":"text"}));}
+  const filterValueCache=new Map();
+  async function fillFilterValues(list,resource,field){
+    const key=resource+"|"+field;
+    if(!filterValueCache.has(key))filterValueCache.set(key,request(`/api/${resource}/filter-values?field=${encodeURIComponent(field)}`).then(r=>r.data).catch(()=>{filterValueCache.delete(key);return [];}));
+    const values=await filterValueCache.get(key);
+    if(list.isConnected)list.innerHTML=values.map(v=>`<option value="${h(v.value)}"${v.label?` label="${h(v.label)}"`:""}></option>`).join("");
+  }
   function configureTools(auxFields){
     const fields=auxFields?.filter(f=>!["new_values","old_values"].includes(f))|| (view==="users"?["name","username","email","role","status","created_at"]:view==="roles"?["name","description","status","created_at"]:cfg()?[...new Set([...cfg().pk,...(cfg().displayFields||cfg().fields),...(cfg().readFields||[])])].filter(fieldVisible):[]);
     if(!fields.includes(sortField)){sortField=view==="activities"?"logged_in_at":view==="registration-decisions"?"decided_on":view==="users"?"name":fields[0];if(["activities","registration-decisions"].includes(view))descending=true;}
@@ -325,8 +398,11 @@
       const name=h(f.field),title=h(f.field==="employment"?"Employment":fieldLabel(f.field));
       if(f.type==="select")return `<label class="field"><span>${title}</span><select data-table-filter="${name}"><option value="">All</option>${f.options.map(v=>`<option value="${h(v)}">${h(view==="users"&&f.field==="status"?v[0].toUpperCase()+v.slice(1):v)}</option>`).join("")}</select></label>`;
       if(["date","number"].includes(f.type))return `<fieldset class="live-filter-range"><legend>${title}</legend><label>From<input type="${f.type}" ${f.type==="number"?'step="any"':""} data-table-filter="${name}_from"></label><label>To<input type="${f.type}" ${f.type==="number"?'step="any"':""} data-table-filter="${name}_to"></label></fieldset>`;
-      return `<label class="field"><span>${title}</span><input data-table-filter="${name}" placeholder="Contains..."></label>`;
+      // Type to search, or pick an existing value from the dropdown list.
+      const listed=cfg()&&!["users","roles"].includes(view)&&!auxFields;
+      return `<label class="field"><span>${title}</span><input data-table-filter="${name}" placeholder="Type or choose..." autocomplete="off"${listed?` list="live-filter-values-${name}"`:""}>${listed?`<datalist id="live-filter-values-${name}"></datalist>`:""}</label>`;
     }).join("");
+    panel.querySelectorAll("datalist[id^='live-filter-values-']").forEach(list=>fillFilterValues(list,view,list.id.slice("live-filter-values-".length)));
     const changed=()=>{extraFilters=Object.fromEntries([...panel.querySelectorAll('[data-table-filter]')].map(el=>[el.dataset.tableFilter,el.value]));updateFilterIcon();clearTimeout(searchTimer);searchTimer=setTimeout(refreshTable,250);};
     panel.querySelectorAll('[data-table-filter]').forEach(el=>{el.value=extraFilters[el.dataset.tableFilter]||"";el.oninput=changed;el.onchange=changed;});
     panel.querySelector('#live-filter-clear').onclick=()=>{panel.querySelectorAll('[data-table-filter]').forEach(el=>el.value="");changed();};
@@ -369,6 +445,7 @@
         "balance",
         "outstanding_balance",
         "line_total",
+        "next_payment_amount",
       ].includes(field)
     )
       return money(value);
@@ -385,7 +462,12 @@
     else for(const field of link.filter||[]){if(row[field]===null||row[field]===undefined)return null;params.set(field,row[field]);}
     return `../${group}/index.html?${params}`;
   }
+  const accountRoleLabel = (row) => row.account_type === "customer" ? "Customer"
+    : ({ user: "Staff", admin: "Admin", superadmin: "Superadmin" })[row.role] || row.role;
   function cellMarkup(row, field, inlineActions = false) {
+    if (view === "users" && field === "role") return h(accountRoleLabel(row));
+    if (view === "users" && field === "status" && row.is_deleted)
+      return '<span class="registration-state registration-state--blocked">Archived</span>';
     if(view==='users'&&field==='status'){
       if(inlineActions&&row.status==='pending'&&!row.is_deleted&&user.role==='superadmin'&&row.id!==user.id){
         return '<span class="registration-decisions" role="group" aria-label="Pending registration"><button type="button" class="registration-decision registration-decision--approve" data-registration-decision="approved" data-user-id="'+h(row.id)+'" aria-label="Approve '+h(row.name)+'" title="Approve registration"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></button><button type="button" class="registration-decision registration-decision--disapprove" data-registration-decision="disapproved" data-user-id="'+h(row.id)+'" aria-label="Disapprove '+h(row.name)+'" title="Disapprove registration"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></span>';
@@ -398,6 +480,11 @@
     if(row[field]===null||row[field]===undefined)return text;
     const relation=schema.cellLinks?.[view]?.[field];
     const href=relation&&recordLink(relation,row);
+    // Long product lists are cut to one line; hovering shows the full list.
+    // Money columns are shown in green; everything else is plain text.
+    if(["total","paid","balance","current_price","unitprice","amount","outstanding_balance","next_payment_amount"].includes(field)){const inner=href?`<a class="record-action" data-record-link href="${h(href)}" title="Open ${h(label(relation.resource))}">${text}</a>`:text;return `<span class="cell-money">${inner}</span>`;}
+    const clipped=view==="sales"&&["products","product_codes"].includes(field);
+    if(clipped)return href?`<a class="record-action cell-clip" data-record-link href="${h(href)}" title="${text}">${text}</a>`:`<span class="cell-clip" title="${text}">${text}</span>`;
     return href?`<a class="record-action" data-record-link href="${h(href)}" title="Open ${h(label(relation.resource))}">${text}</a>`:text;
   }
   function bindRecordLinks(root){
@@ -425,15 +512,16 @@
     const filtered = rows;
     const fields =
       view === "roles" ? ["name","description","members","permission_count","status"] : view === "users"
-        ? ["name", "username", "email", "role", "permission_role", "status"]
+        ? ["name", "username", "email", "role", "status"]
         : [
             ...new Set([
               ...cfg().pk,
+              ...(view === "sales" ? ["products", "product_codes"] : []),
               ...(cfg().displayFields||cfg().fields),
               ...(view === "products"
                 ? ["current_price", "price_effective_date"]
                 : view === "sales"
-                  ? ["total", "paid", "balance"]
+                  ? ["total", "paid", "balance", "payment_terms", "next_payment_due", "next_payment_amount"]
                   : []),
             ]),
           ].filter(field=>!(document.body.dataset.workspace==='staff'&&view==='employees'&&field==='birthdate')).concat(admin() ? ["is_deleted", "stamp"] : []).filter(fieldVisible);
@@ -481,8 +569,8 @@
       };
     });
     const add = document.querySelector("#live-add");
-    add.hidden = !permitted(0);
-    add.textContent = view==="roles"?"+ Add role":`+ Add ${singular(view)}`;
+    add.hidden = view==="sale-details" ? !(can("sales.add")&&can("sales.detailAdd")) : !permitted(0);
+    add.textContent = view==="roles"?"+ Add role":["sales","sale-details"].includes(view)?"+ Add sale":`+ Add ${singular(view)}`;
   }
   async function reviewRegistration(row,decision){
     try{const result=await send('/api/admin/users/'+encodeURIComponent(row.id)+'/review','POST',{decision},row);await load(true);notice(result.notification?.message||'Registration decision saved.',result.notification?.sent===false);return true;}
@@ -535,10 +623,14 @@
       } else if (view === "reports") {
         if (force) renderReports();
         else if (lastReportUrl) {
-          const result = await request(lastReportUrl);
-          if(syncAccess(result.access)){lastReportUrl=null;renderReports();}
-          if(!lastReportUrl)return;
-          showAuxRows(result.data,"#report-result");
+          const url = lastReportUrl;
+          const result = await request(url);
+          if (syncAccess(result.access)) {
+            if (allowedViews().includes("reports")) renderReports();
+            else showNoPermission();
+            return;
+          }
+          if (lastReportUrl === url) paintReportResults(result.data);
         }
       } else if (view === "settings" || ["audit-log","activities","registration-decisions"].includes(view)) {
         await loadAdministration();
@@ -546,7 +638,7 @@
         document.querySelector("#live-toolbar").hidden = false;
         const endpoint =
           ["users","roles"].includes(view)
-            ? "/api/admin/"+view+"?"+tableParams()
+            ? "/api/admin/"+view+"?"+tableParams()+(view==="roles"?"&account_roles=true":"")
             : (()=>{const params=tableParams();const route=new URLSearchParams(location.search);for(const field of schema.listFilters?.[view]||[]){if(route.has(field))params.set(field,route.get(field));}return `/api/${view}?${params}`;})();
         const cached=rowCache.get(endpoint);
         if(force && cached){rows=cached.data;count=cached.count??rows.length;paintRows();notice("Checking for updates…");}
@@ -556,12 +648,13 @@
         if(groupBy)result=await window.HopeTableGroups.collectPages(result,offset=>{const url=new URL(endpoint,location.origin);url.searchParams.set('offset',String(offset));return request(url.pathname+url.search,{signal});},signal);
         initialRecords=null;
         if(syncAccess(result.access))lastRows="";
+        if (!allowedViews().includes(view)) { showNoPermission(); return; }
         rowCache.set(endpoint,result);
         if (requestVersion !== version || requestedView !== view) return;
         rows = result.data;
         count = result.count ?? rows.length;
         if(view==='roles'&&page===0&&filter!=='inactive'){
-          const system=(await request('/api/admin/system-roles')).data.filter(row=>!query||[row.name,row.description].some(v=>v.toLowerCase().includes(query.toLowerCase())));
+          const system=(await request('/api/admin/system-roles?account_roles=true')).data.filter(row=>!query||[row.name,row.description].some(v=>v.toLowerCase().includes(query.toLowerCase())));
           rows=[...system,...rows];count+=system.length;
         }
         const next = JSON.stringify(rows);
@@ -569,6 +662,7 @@
           lastRows = next;
           paintRows();
         }
+        if(module==="sales")publishSalesRows(endpoint,result,next,signal);
       }
       notice(
         "Up to date · " +
@@ -596,7 +690,18 @@
       }
     } catch (error) {
       if(lifecycle.signal.aborted||error.name==="AbortError")return;
+      if (view === "reports") {
+        if (error.status === 403) {
+          try { syncAccess((await request("/api/auth/me")).data); } catch {}
+          showNoPermission();
+        } else {
+          const status = document.querySelector('#live-reports [role="status"]');
+          if (status) status.textContent = error.message;
+        }
+        return;
+      }
       if(error.status===401||error.status===403){rowCache.clear();rows=[];document.querySelector("#live-content").replaceChildren();if(error.status===403)try{const latest=(await request('/api/auth/me')).data;syncAccess(latest);document.querySelector('#live-add').hidden=!permitted(0);}catch{}}
+      if (error.status === 403) { showNoPermission(); return; }
       notice(error.message, true);
       if (!rows.length && !document.querySelector("#live-dialog").open)
         document.querySelector("#live-content").innerHTML =
@@ -668,7 +773,7 @@
     }catch(error){if(parent.open&&parent.querySelector('#live-dialog-title')===title)parent.querySelector('.live-dialog-notice').textContent=error.message;}
   }
   async function openRecord(row,initialTab='overview') {
-    if(view==='roles'&&row.system_role){const body='<p>Built-in '+h(row.name)+' authority. Account roles are assigned in Users.</p>'+hrMemberTable(row.members_details,['name','username','status'],'users','No accounts assigned to this system role.');showDialog(row.name,body,'');return;}
+    if(view==='roles'&&row.system_role){const body='<p>'+h(row.description)+'</p>'+hrMemberTable(row.members_details,['name','username','status'],'users','No accounts with this role.');showDialog(row.name,body,'');return;}
     if(view==="roles")return openRoleProfile(row);
     restoreKey = rowKey(row);
     const resource = view;
@@ -689,20 +794,31 @@
     if (resource !== view) return;
     const fields =
       view === "roles" ? ["name","description","members","permission_count","status"] : view === "users"
-        ? ["name", "username", "email", "role", "permission_role", "status"]
+        ? ["name", "username", "email", "role", "status"]
         : [
             ...new Set([
               ...cfg().pk,
+              ...(view === "sales" ? ["products", "product_codes"] : []),
               ...(cfg().displayFields||cfg().fields),
               ...(view === "products"
                 ? ["current_price", "price_effective_date"]
                 : view === "sales"
-                  ? ["total", "paid", "balance"]
+                  ? ["total", "paid", "balance", "payment_terms", "next_payment_due", "next_payment_amount"]
                   : []),
             ]),
           ].concat(admin() ? ["is_deleted", "stamp"] : []).filter(field=>fieldVisible(field)&&!(view==='jobs'&&field==='deptname'));
     const editable = permitted(1) && !(view === "users" && (row.id === user.id || row.is_deleted));
-    let actions = `${editable ? '<button type="button" class="live-edit-icon" id="live-edit" aria-label="Edit record" title="Edit record"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4.5-1L20 7.5a2.8 2.8 0 0 0-4-4L4.5 15Z"/><path d="M13 20h7"/></svg></button>' : ""}${view === "users" && row.id !== user.id && !row.is_deleted ? '<button type="button" class="dialog-secondary" id="live-rights">Assign rights</button><button type="button" class="dialog-secondary" id="live-invite">Send setup link</button>' : ""}${view !== "users" && permitted(2) ? `<button type="button" class="${row.is_deleted ? "dialog-secondary" : "module-primary live-inactive-action"}" id="live-delete">${row.is_deleted ? "Restore" : "Make inactive"}</button>` : ""}`;
+    const archiveAction = view === "users" && editable && row.role !== "superadmin"
+      ? '<button type="button" class="live-edit-icon live-archive-icon" id="live-archive-account" aria-label="Archive account" title="Archive account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 14h12l1-14M10 10v6m4-6v6"/></svg></button>'
+      : "";
+    const canManageAccount = view === "users" && editable && row.role !== "superadmin";
+    const rightsAction = canManageAccount && row.account_type !== "customer"
+      ? '<button type="button" class="dialog-secondary" id="live-rights">Assign rights</button>'
+      : "";
+    const inviteAction = canManageAccount
+      ? '<button type="button" class="dialog-secondary" id="live-invite">Send setup link</button>'
+      : "";
+    let actions = `${archiveAction}${editable ? '<button type="button" class="live-edit-icon" id="live-edit" aria-label="Edit record" title="Edit record"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4.5-1L20 7.5a2.8 2.8 0 0 0-4-4L4.5 15Z"/><path d="M13 20h7"/></svg></button>' : ""}${rightsAction}${inviteAction}${view !== "users" && permitted(2) ? `<button type="button" class="${row.is_deleted ? "dialog-secondary" : "module-primary live-inactive-action"}" id="live-delete">${row.is_deleted ? "Restore" : "Make inactive"}</button>` : ""}`;
     if(view==='employees'&&admin()&&can('hr.empEdit')&&can('hr.empDelete')&&!row.is_deleted&&!row.sepdate)actions+='<button type="button" class="dialog-secondary live-danger" id="live-fire">Fire employee</button>';
     if(view==='products'&&!row.is_deleted&&can('products.priceAdd')&&can('products.priceEdit'))actions+='<button type="button" class="module-primary" id="live-update-price">Update price</button>';
     const hrRecord=['departments','jobs','products'].includes(view);
@@ -721,6 +837,26 @@
     d.querySelector('#live-fire')?.addEventListener('click',()=>{
       const confirmation=showDialog('Fire employee','<p>Fire <strong>'+h(recordDescription(row))+'</strong> ('+h(row.empno)+')?</p><p>This will archive the employee, mark them inactive, and set the separation date to today in the Philippines. Past jobs, sales and payments will remain saved.</p>','<button type="submit" class="module-primary" id="live-confirm-fire">Confirm fire employee</button>');
       confirmation.querySelector('form').onsubmit=async event=>{event.preventDefault();const button=confirmation.querySelector('#live-confirm-fire');button.disabled=true;try{await send('/api/employees/'+encodeURIComponent(row.empno)+'/fire','POST',{confirm:true},row);confirmation.close();await load(true);}catch(error){confirmation.querySelector('.live-dialog-notice').textContent=error.message;button.disabled=false;}};
+    });
+    d.querySelector("#live-archive-account")?.addEventListener("click", () => {
+      const confirmation = showDialog("Archive account",
+        `<p>Archive <strong>${h(row.name)}</strong> (${h(accountRoleLabel(row))})? They will lose access to this account immediately.</p>`,
+        '<button type="submit" id="live-confirm-archive" class="dialog-secondary live-danger">Archive account</button>');
+      confirmation.querySelector("form").onsubmit = async (event) => {
+        event.preventDefault();
+        const button = confirmation.querySelector("#live-confirm-archive");
+        button.disabled = true;
+        try {
+          await send(urlFor(row.id) + "/archive", "POST", {}, row);
+          confirmation.close();
+          d.close();
+          await load(true);
+        } catch (error) {
+          confirmation.querySelector(".live-dialog-notice").textContent = error.message;
+        } finally {
+          button.disabled = false;
+        }
+      };
     });
     d.querySelector("#live-edit")?.addEventListener("click", () =>
       openForm(row),
@@ -773,9 +909,9 @@
     if (foreign && !immutable)
       control = `<select ${attrs} data-lookup="${foreign}" data-purpose="${view}" data-selected="${h(value)}"><option value="">Loading choices…</option></select>`;
     else if (meta[1] === "select")
-      control = `<select ${attrs}><option value="">Select ${h(meta[0].toLowerCase())}</option>${meta[2].map((v) => `<option value="${v}" ${v === value ? "selected" : ""}>${h(v === "30D" ? "30 days" : v === "45D" ? "45 days" : v)}</option>`).join("")}</select>`;
+      control = `<select ${attrs}><option value="">Select ${h(meta[0].toLowerCase())}</option>${meta[2].map((v) => `<option value="${v}" ${v === value ? "selected" : ""}>${h(/^\d+D$/.test(v) ? `${parseInt(v, 10)} days` : v === "COD" ? "Cash on delivery" : v)}</option>`).join("")}</select>`;
     else
-      control = `<input ${attrs} type="${meta[1]}" value="${h(value)}" ${typeof meta[2] === "number" ? `maxlength="${meta[2]}"` : ""} ${meta[1] === "number" ? 'min="0" step="0.01"' : ""}>`;
+      control = `<input ${attrs} type="${meta[1]}" value="${h(value === "" || value == null ? value : field === "quantity" ? String(parseInt(value, 10)) : value)}" ${typeof meta[2] === "number" ? `maxlength="${meta[2]}"` : ""} ${field === "quantity" ? 'data-whole-number min="1" step="1" inputmode="numeric"' : meta[1] === "number" ? 'min="0" step="0.01"' : ""}>`;
     return `<label class="field"><span>${h(meta[0])}${required ? "" : " (optional)"}</span>${control}</label>`;
   }
   async function lookup(name, purpose) {
@@ -848,6 +984,7 @@
     }
   }
   async function openForm(row = null) {
+    if (!row && ["sales","sale-details"].includes(view)) return openSaleForm();
     if (!permitted(row ? 1 : 0)) return;
     const isUser = view === "users";
     const resource = view;
@@ -855,23 +992,20 @@
     const permissionProfiles = isUser && editing && ["admin","user"].includes(row.role) && (row.role === "user" || user.role === "superadmin")
       ? (await request("/api/admin/roles?status=all&limit=200")).data
       : [];
-    const permissionRoleField = permissionProfiles.length || row?.permission_role_id
-      ? `<label class="field"><span>Permission role</span><select name="permission_role_id"><option value="">Custom permissions</option>${permissionProfiles
+    const permissionRoleField = row?.account_type !== "customer" && (permissionProfiles.length || row?.permission_role_id)
+      ? `<label class="field"><span>Access profile</span><select name="permission_role_id"><option value="">Custom permissions</option>${permissionProfiles
           .sort(roleOrder)
           .filter(profile=>roleFitsAccount(profile,row)&&(profile.status==="active"||profile.id===row.permission_role_id))
-          .map(profile=>`<option value="${h(profile.id)}" ${profile.id===row.permission_role_id?"selected":""} ${profile.status==="inactive"?"disabled":""}>${h(profile.name)}${profile.status==="inactive"?" (inactive)":""}</option>`).join("")}</select></label>`
+          .map(profile=>`<option value="${h(profile.id)}" ${profile.id===row.permission_role_id?"selected":""} ${profile.status==="inactive"?"disabled":""}>${h(profile.built_in==="user"?"Existing staff permissions":profile.name)}${profile.status==="inactive"?" (inactive)":""}</option>`).join("")}</select></label>`
       : "";
     const c = cfg();
     const automatic=!editing&&schema.autoCodes?.[view];
     const fields = (isUser ? [] : automatic ? [...new Set([automatic.field,...c.fields])] : c.fields).filter(field=>!(view==='employees'&&!editing&&field==='sepdate')&&!(view==='jobs'&&field==='jobprefix'));
     let body = isUser
-      ? `<div class="dialog-fields"><label class="field"><span>Name</span><input name="name" maxlength="160" value="${h(row?.name || "")}" required></label><label class="field"><span>Email</span><input name="email" type="email" maxlength="254" value="${h(row?.email || "")}" required></label><label class="field"><span>System role</span><select name="role" ${user.role !== "superadmin" || row?.role === "superadmin" ? "disabled" : ""}>${["user", "admin", ...(row?.role === "superadmin" ? ["superadmin"] : [])].map((v) => `<option value="${v}" ${v === (row?.role || "user") ? "selected" : ""}>${h(v)}</option>`).join("")}</select></label>${permissionRoleField}${editing ? `<label class="field"><span>Status</span><select name="status"><option value="pending" ${row.status === "pending" ? "selected" : ""}>Pending</option><option value="approved" ${row.status === "approved" ? "selected" : ""} ${user.role !== "superadmin" ? "disabled" : ""}>Approved</option><option value="disapproved" ${row.status === "disapproved" ? "selected" : ""}>Disapproved</option><option value="blocked" ${row.status === "blocked" ? "selected" : ""}>Blocked</option></select></label>` : "<p>New accounts await approval. Passwords are set through a setup link.</p>"}</div>`
+      ? `<div class="dialog-fields"><label class="field"><span>Name</span><input name="name" maxlength="160" value="${h(row?.name || "")}" required></label><label class="field"><span>Email</span><input name="email" type="email" maxlength="254" value="${h(row?.email || "")}" required></label><label class="field"><span>Role</span><select name="role" ${user.role !== "superadmin" || (row?.role === "superadmin" || row?.account_type === "customer") ? "disabled" : ""}>${(row?.account_type === "customer" ? [row.role] : ["user", "admin", ...(row?.role === "superadmin" ? ["superadmin"] : [])]).map((v) => `<option value="${v}" ${v === (row?.role || "user") ? "selected" : ""}>${h(accountRoleLabel({role:v,account_type:row?.account_type}))}</option>`).join("")}</select></label>${permissionRoleField}${editing ? `<label class="field"><span>Status</span><select name="status"><option value="pending" ${row.status === "pending" ? "selected" : ""}>Pending</option><option value="approved" ${row.status === "approved" ? "selected" : ""} ${user.role !== "superadmin" ? "disabled" : ""}>Approved</option><option value="disapproved" ${row.status === "disapproved" ? "selected" : ""}>Disapproved</option><option value="blocked" ${row.status === "blocked" ? "selected" : ""}>Blocked</option></select></label>` : "<p>New accounts await approval. Passwords are set through a setup link.</p>"}</div>`
       : `<div class="dialog-fields">${fields.map((f) => input(f, row, editing)).join("")}</div>`;
     if(view==='employees'&&!editing&&can('hr.jhAdd'))body+='<section class="live-employee-job"><h3>Job assignment (optional)</h3><div class="dialog-fields"><label class="field"><span>Job</span><select data-assignment="jobcode" data-lookup="jobs" data-purpose="employees"><option value="">Select a job</option></select></label><label class="field"><span>Department (optional)</span><select data-assignment="deptcode" data-lookup="departments" data-purpose="employees"><option value="">Select a department</option></select></label><label class="field"><span>Salary</span><input data-assignment="salary" type="number" min="0" step="0.01" disabled></label><label class="field"><span>Effective date</span><input data-assignment="effdate" type="date" disabled></label></div></section>';
     if(automatic?.choosePrefix)body+=`<label class="field"><span>Code prefix</span><select name="_code_prefix" required><option value="">Loading prefixes…</option></select></label>`;
-    if (view === "sales" && !editing)
-      body +=
-        '<section class="live-sale-lines"><h3>Sale items</h3><p>Unit prices come from the selected product’s price history for the sale date.</p><div id="live-lines"></div><button type="button" class="dialog-secondary" id="live-line-add">Add item</button><p id="live-sale-total">Total: —</p></section>';
     const d = showDialog(
       `${editing ? "Edit" : "Add"} ${singular(view)}`,
       `<fieldset class="live-edit-fields" data-record-key="${h(row ? rowKey(row) : "")}" data-record-version="${h(row?.updated_at || "")}">${body}</fieldset>`,
@@ -899,15 +1033,6 @@
       const job=d.querySelector('[data-assignment="jobcode"]'),salary=d.querySelector('[data-assignment="salary"]'),effective=d.querySelector('[data-assignment="effdate"]'),hire=d.querySelector('[name="hiredate"]');
       job.onchange=()=>{const selected=!!job.value;for(const el of [salary,effective]){el.disabled=!selected;el.required=selected;}if(selected&&!effective.value)effective.value=hire.value;};
       hire.onchange=()=>{if(!effective.dataset.manual)effective.value=hire.value;};effective.onchange=()=>{effective.dataset.manual='true';};
-    }
-    if (view === "sales" && !editing) {
-      d.querySelector("#live-line-add").onclick = () => addSaleLine(d);
-      await addSaleLine(d);
-      d.querySelector('[name="salesdate"]').onchange = () => {
-        d.querySelectorAll(".live-sale-line").forEach((line) =>
-          priceLine(d, line),
-        );
-      };
     }
     try {
       await refreshChoices(d);
@@ -946,16 +1071,6 @@
           const value=field=>d.querySelector('[data-assignment="'+field+'"]').value;
           payload.job_assignment={jobcode:value('jobcode'),deptcode:value('deptcode')||null,effdate:value('effdate'),salary:Number(value('salary'))};
         }
-        if (resource === "sales" && !editing) {
-          payload.lines = [...d.querySelectorAll(".live-sale-line")].map(
-            (line) => ({
-              prodcode: line.querySelector("[data-product]").value,
-              quantity: Number(line.querySelector("[data-quantity]").value),
-            }),
-          );
-          if (payload.lines.some((line) => !line.prodcode))
-            throw new Error("Select a product for every sale item.");
-        }
         const permissionRole=d.querySelector('[name="permission_role_id"]');
         // A change of account type moves the account to its new built-in role automatically.
         const accountTypeChanged=isUser&&editing&&payload.role!==undefined&&payload.role!==row.role;
@@ -989,67 +1104,138 @@
       }
     };
   }
-  async function addSaleLine(d) {
-    const line = document.createElement("div");
-    line.className = "live-sale-line";
-    line.innerHTML =
-      '<label class="field"><span>Product</span><select data-product data-lookup="products" data-purpose="sales" required><option value="">Loading products…</option></select></label><label class="field"><span>Quantity</span><input data-quantity type="number" min="0" step="0.01" value="1" required></label><label class="field"><span>Unit price</span><input data-price readonly aria-label="Unit price"></label><label class="field"><span>Line total</span><output data-total>—</output></label><button type="button" class="dialog-secondary" aria-label="Remove item">Remove</button>';
-    d.querySelector("#live-lines").append(line);
-    line.querySelector("button").onclick = () => {
-      if (d.querySelectorAll(".live-sale-line").length === 1) {
-        d.querySelector(".live-dialog-notice").textContent =
-          "A sale needs at least one item.";
-        return;
-      }
-      line.remove();
-      totalSale(d);
+  // Searchable dropdown that also accepts typing. Options: [{value,label,hint}].
+  let comboCount=0;
+  const chevron='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+  function comboMarkup(name,placeholder,ariaLabel){
+    const id="live-combo-"+(++comboCount);
+    return `<div class="live-combo" data-combo="${h(name)}"><input type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}" autocomplete="off" placeholder="${h(placeholder)}" aria-label="${h(ariaLabel)}"><button type="button" class="live-combo-toggle" tabindex="-1" aria-label="Show ${h(ariaLabel.toLowerCase())} options">${chevron}</button><ul class="live-combo-list" role="listbox" id="${id}" aria-label="${h(ariaLabel)}" hidden></ul></div>`;
+  }
+  function bindCombo(root,{onPick=()=>{},invalid="Choose an existing option."}={}){
+    const input=root.querySelector("input"),list=root.querySelector("ul");
+    let options=[],shown=[],active=-1,picked=null;
+    const close=()=>{list.hidden=true;input.setAttribute("aria-expanded","false");input.removeAttribute("aria-activedescendant");active=-1;};
+    const highlight=index=>{active=index;list.querySelectorAll("li").forEach((li,n)=>li.setAttribute("aria-selected",String(n===index)));const li=list.children[index];if(li){input.setAttribute("aria-activedescendant",li.id);li.scrollIntoView({block:"nearest"});}};
+    const open=(filter="")=>{const q=filter.trim().toLowerCase();shown=options.filter(o=>!q||o.label.toLowerCase().includes(q)||String(o.hint||"").toLowerCase().includes(q)).slice(0,80);
+      list.innerHTML=shown.length?shown.map((o,n)=>`<li role="option" id="${list.id}-${n}" aria-selected="false"><span>${h(o.label)}</span>${o.hint?`<small>${h(o.hint)}</small>`:""}</li>`).join(""):'<li class="live-combo-empty" role="presentation">No matches</li>';
+      // Float the list over the dialog so the dialog's scroll area never cuts it off; open upward when there is no room below.
+      const box=input.getBoundingClientRect(),below=innerHeight-box.bottom;
+      list.style.left=box.left+"px";list.style.width=box.width+"px";
+      if(below<240&&box.top>below){list.style.top="auto";list.style.bottom=(innerHeight-box.top+4)+"px";}else{list.style.bottom="auto";list.style.top=(box.bottom+4)+"px";}
+      list.hidden=false;input.setAttribute("aria-expanded","true");active=-1;};
+    const onScroll=event=>{if(!root.isConnected){document.removeEventListener("scroll",onScroll,true);return;}if(!list.hidden&&!list.contains(event.target))close();};
+    document.addEventListener("scroll",onScroll,true);
+    const pick=(option,notify=true)=>{picked=option;input.value=option?option.label:input.value;input.setCustomValidity("");root.dataset.value=option?option.value:"";close();if(notify)onPick(option);};
+    const resolve=()=>{const text=input.value.trim().toLowerCase();if(picked&&input.value===picked.label)return;
+      const match=text&&options.find(o=>o.label.toLowerCase()===text||String(o.value).toLowerCase()===text||o.label.toLowerCase().startsWith(text+" ·"));
+      if(match)pick(match);else{picked=null;root.dataset.value="";input.setCustomValidity(text?invalid:"");onPick(null);}};
+    input.addEventListener("input",()=>{picked=null;root.dataset.value="";input.setCustomValidity("");open(input.value);});
+    input.addEventListener("focus",()=>open(""));
+    input.addEventListener("keydown",event=>{
+      if(event.key==="ArrowDown"||event.key==="ArrowUp"){event.preventDefault();if(list.hidden)open("");const count=shown.length;if(count)highlight(event.key==="ArrowDown"?(active+1)%count:(active-1+count)%count);}
+      else if(event.key==="Enter"&&!list.hidden&&active>=0){event.preventDefault();pick(shown[active]);}
+      else if(event.key==="Escape"&&!list.hidden){event.preventDefault();event.stopPropagation();close();}
+      else if(event.key==="Tab")close();});
+    input.addEventListener("blur",()=>{close();resolve();});
+    list.addEventListener("mousedown",event=>{event.preventDefault();const li=event.target.closest("li[role=option]");if(li)pick(shown[[...list.children].indexOf(li)]);});
+    root.querySelector(".live-combo-toggle").addEventListener("mousedown",event=>{event.preventDefault();if(list.hidden){input.focus();open("");}else close();});
+    return {
+      setOptions(next){options=next;if(picked){const again=options.find(o=>o.value===picked.value&&o.label===picked.label);if(!again){picked=null;root.dataset.value="";}}},
+      set(value){const option=options.find(o=>o.value===value);if(option)pick(option,false);else{picked=null;input.value="";root.dataset.value="";input.setCustomValidity("");}},
+      value:()=>root.dataset.value||"",input};
+  }
+  // Add sale: header (preset Sale ID, date, customer, address, employee) plus product lines priced from the current price list.
+  // Mirrors the database schedule: one payment every 30 days, the last on the final day of the term.
+  function paymentPlan(sum,start,mode,days){
+    if(mode!=="installment")return `Paid in full on the sale date (${money(sum)}).`;
+    if(!start||!days)return "";
+    const count=Math.ceil(days/30),cents=Math.round(sum*100),each=Math.round(cents/count);
+    const due=n=>{const at=new Date(start+"T00:00:00Z");at.setUTCDate(at.getUTCDate()+Math.min(30*n,days));return at.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});};
+    const parts=Array.from({length:count},(_,i)=>`${money((i===count-1?cents-each*(count-1):each)/100)} on ${due(i+1)}`);
+    return `${count} monthly payment${count===1?"":"s"}: ${parts.join(", ")}.`;
+  }
+  async function openSaleForm(){
+    if(!(can("sales.add")&&can("sales.detailAdd")))return;
+    const SELF="__this_account__";
+    const local=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+    const body=`<div class="dialog-fields live-sale-header"><label class="field"><span>Sale ID</span><input name="transno" readonly data-auto-code placeholder="Generating code…"><small>Assigned automatically when saved.</small></label><label class="field"><span>Sale date</span><input name="salesdate" type="date" value="${local}" required></label><div class="field"><span>Customer</span>${comboMarkup("custno","Search code or name","Customer")}</div><div class="field"><span>Handled by</span>${comboMarkup("empno","Search number or name","Employee")}</div><div class="field live-sale-address"><span>Address</span>${comboMarkup("address","Search or type an address","Address")}<small>Comes from the customer record. Picking an address selects its customer.</small></div><label class="field"><span>Mode of payment</span><select name="payment_mode" required><option value="cod">Cash on delivery</option><option value="installment">Installment</option></select><small>Preset from the payment terms on file.</small></label><label class="field" data-installment-field hidden><span>Installment term</span><select name="installment_days"><option value="30">30 days</option><option value="45">45 days</option><option value="60">60 days</option><option value="90">90 days</option></select><small>Paid monthly until the term ends.</small></label></div><section class="live-sale-lines"><div class="live-sale-lines-heading"><h3>Sale items</h3><button type="button" class="dialog-secondary" id="live-line-add">+ Add item</button></div><p>Each price is the product's current price on the sale date and can't be edited here.</p><div id="live-lines"></div><p class="live-sale-total">Total <strong id="live-sale-total">—</strong></p><p class="live-sale-schedule" id="live-sale-schedule" aria-live="polite"></p></section>`;
+    const d=showDialog("Add sale",`<fieldset class="live-edit-fields">${body}</fieldset>`,'<button type="submit" class="module-primary" id="live-save">Save sale</button>');
+    d.dataset.layout="sale";
+    const say=text=>{d.querySelector(".live-dialog-notice").textContent=text;};
+    const date=d.querySelector('[name="salesdate"]');
+    const mode=d.querySelector('[name="payment_mode"]'),term=d.querySelector('[name="installment_days"]');
+    let customerRecords=[];
+    // A customer's payment term (COD, 30D, 45D, 60D, 90D) presets how this sale is paid; it can still be changed.
+    const presetPayment=code=>{const payterm=customerRecords.find(r=>r.custno===code)?.payterm;if(!payterm)return;mode.value=payterm==="COD"?"cod":"installment";if(payterm!=="COD")term.value=String(parseInt(payterm,10));showTerm();};
+    const showTerm=()=>{d.querySelector("[data-installment-field]").hidden=mode.value!=="installment";total();};
+    mode.onchange=showTerm;term.onchange=()=>total();
+    const customer=bindCombo(d.querySelector('[data-combo="custno"]'),{invalid:"Choose an existing customer.",onPick:option=>{address.set(option?.value||"");if(option)presetPayment(option.value);}});
+    const address=bindCombo(d.querySelector('[data-combo="address"]'),{invalid:"No customer has this address. Choose one from the list.",onPick:option=>{if(option){customer.set(option.value);presetPayment(option.value);}}});
+    const employee=bindCombo(d.querySelector('[data-combo="empno"]'),{invalid:"Choose an existing employee."});
+    let products=[];
+    const lines=()=>[...d.querySelectorAll(".live-sale-line")];
+    const total=()=>{let sum=0,complete=true;for(const line of lines()){const price=line.dataset.unitPrice,quantity=Number(line.querySelector("[data-quantity]").value);if(!price||!Number.isSafeInteger(quantity)||quantity<1){complete=false;line.querySelector("[data-total]").textContent="—";continue;}const amount=Number(price)*quantity;line.querySelector("[data-total]").textContent=money(amount);sum+=amount;}d.querySelector("#live-sale-total").textContent=complete&&lines().length?money(sum):"—";d.querySelector("#live-sale-schedule").textContent=complete&&lines().length?paymentPlan(sum,date.value,mode.value,Number(term.value)):"";};
+    const price=async line=>{
+      const code=line.combo.value(),sequence=String((Number(line.dataset.request)||0)+1);line.dataset.request=sequence;line.dataset.unitPrice="";
+      const field=line.querySelector("[data-price]");
+      if(!code||!date.value){field.value="";field.placeholder=date.value?"—":"Pick a date";total();return;}
+      field.value="";field.placeholder="Loading…";
+      try{const {data}=await request(`/api/sale-price?product=${encodeURIComponent(code)}&date=${date.value}`);if(line.dataset.request!==sequence)return;line.dataset.unitPrice=data?String(data.unitprice):"";field.value=data?money(data.unitprice):"";field.placeholder=data?"":"No price";}
+      catch(error){say(error.message);}
+      total();
     };
-    line.querySelector("[data-product]").onchange = () => priceLine(d, line);
-    line.querySelector("[data-quantity]").oninput = () => totalSale(d);
-    await refreshChoices(d);
-  }
-  async function priceLine(d, line) {
-    const product = line.querySelector("[data-product]").value;
-    const date = d.querySelector('[name="salesdate"]').value;
-    const sequence = String((Number(line.dataset.request) || 0) + 1);
-    line.dataset.request = sequence;
-    line.dataset.price = "";
-    if (!product || !date) {
-      line.querySelector("[data-price]").value = "Select product and date";
-      totalSale(d);
-      return;
-    }
-    try {
-      const { data } = await request(
-        `/api/sale-price?product=${encodeURIComponent(product)}&date=${date}`,
-      );
-      if (line.dataset.request !== sequence) return;
-      line.dataset.price = data ? String(data.unitprice) : "";
-      line.querySelector("[data-price]").value = data
-        ? money(data.unitprice)
-        : "No effective price";
-      totalSale(d);
-    } catch (e) {
-      d.querySelector(".live-dialog-notice").textContent = e.message;
-    }
-  }
-  function totalSale(d) {
-    let total = 0,
-      complete = true;
-    d.querySelectorAll(".live-sale-line").forEach((line) => {
-      if (line.dataset.price === undefined || line.dataset.price === "") {
-        complete = false;
-        line.querySelector("[data-total]").textContent = "—";
-        return;
-      }
-      const amount =
-        Number(line.dataset.price) *
-        Number(line.querySelector("[data-quantity]").value);
-      line.querySelector("[data-total]").textContent = money(amount);
-      total += amount;
-    });
-    d.querySelector("#live-sale-total").textContent =
-      "Total: " + (complete ? money(total) : "—");
+    const repriceAll=()=>lines().forEach(price);
+    const addLine=()=>{
+      const line=document.createElement("div");line.className="live-sale-line";
+      line.innerHTML=`<div class="field"><span>Product</span>${comboMarkup("prodcode","Search code or name","Product")}</div><label class="field"><span>Quantity</span><div class="live-stepper"><button type="button" data-step="-1" aria-label="Decrease quantity">−</button><input data-quantity data-whole-number type="number" min="1" max="9999" step="1" value="1" inputmode="numeric" required aria-label="Quantity"><button type="button" data-step="1" aria-label="Increase quantity">+</button></div></label><label class="field"><span>Current price</span><input data-price readonly tabindex="-1" placeholder="—"></label><div class="field"><span>Line total</span><output data-total>—</output></div><button type="button" class="live-line-remove" aria-label="Remove item" title="Remove item">×</button>`;
+      d.querySelector("#live-lines").append(line);
+      line.combo=bindCombo(line.querySelector('[data-combo="prodcode"]'),{invalid:"Choose an existing product.",onPick:()=>price(line)});
+      line.combo.setOptions(products);
+      const quantity=line.querySelector("[data-quantity]");
+      quantity.oninput=total;
+      line.querySelectorAll("[data-step]").forEach(button=>button.onclick=()=>{const next=Math.max(1,Math.round((Number(quantity.value)||0)+Number(button.dataset.step)));quantity.value=String(next);total();});
+      line.querySelector(".live-line-remove").onclick=()=>{if(lines().length===1){say("A sale needs at least one item.");return;}line.remove();total();};
+      return line;
+    };
+    d.querySelector("#live-line-add").onclick=()=>addLine().querySelector('[role="combobox"]').focus();
+    addLine();
+    date.onchange=repriceAll;
+    // A price changed on the Products page shows up as soon as this window is focused again.
+    const onFocus=()=>{if(d.open)repriceAll();};
+    window.addEventListener("focus",onFocus);
+    d.addEventListener("close",()=>window.removeEventListener("focus",onFocus),{once:true});
+    try{
+      const [code,customers,employees,catalog]=await Promise.all([request("/api/next-code/sales"),lookup("customers","sales"),lookup("employees","sales"),lookup("products","sales")]);
+      if(!d.open)return;
+      d.querySelector("[data-auto-code]").value=code.data.code;
+      customerRecords=customers;
+      customer.setOptions(customers.map(r=>({value:r.custno,label:`${r.custno} · ${r.custname}`})));
+      address.setOptions(customers.filter(r=>r.address).map(r=>({value:r.custno,label:r.address,hint:`${r.custno} · ${r.custname}`})));
+      // "This account": no employee number; the sale's Last change records the signed-in account instead.
+      employee.setOptions([{value:SELF,label:`This account · ${user.username||user.name}`,hint:"Recorded under your signed-in account"},...employees.map(r=>({value:r.empno,label:`${r.empno} · ${[r.firstname,r.lastname].filter(Boolean).join(" ")}`}))]);
+      products=catalog.map(r=>({value:r.prodcode,label:`${r.prodcode} · ${r.description}`,hint:r.unit?`Unit: ${r.unit}`:""}));
+      lines().forEach(line=>line.combo.setOptions(products));
+    }catch(error){say(error.message);}
+    d.querySelector("form").onsubmit=async event=>{
+      event.preventDefault();
+      const button=d.querySelector("#live-save");
+      try{
+        if(!customer.value())throw new Error("Choose a customer.");
+        if(!employee.value())throw new Error("Choose the employee who handled the sale.");
+        const items=lines().map(line=>({prodcode:line.combo.value(),quantity:Number(line.querySelector("[data-quantity]").value)}));
+        if(items.some(item=>!item.prodcode))throw new Error("Choose a product for every sale item.");
+        if(items.some(item=>!Number.isSafeInteger(item.quantity)||item.quantity<1))throw new Error("Enter a whole quantity of at least 1 for each sale item.");
+        if(new Set(items.map(item=>item.prodcode)).size!==items.length)throw new Error("Each product can only be listed once. Change its quantity instead.");
+        if(lines().some(line=>!line.dataset.unitPrice))throw new Error("Every product needs a price on the sale date.");
+        button.disabled=true;say("Saving…");
+        const result=await send("/api/sales","POST",{salesdate:date.value,custno:customer.value(),empno:employee.value()===SELF?null:employee.value(),payment_mode:mode.value,installment_days:mode.value==="installment"?Number(term.value):null,lines:items},null);
+        d.close();
+        await load(true);
+        document.dispatchEvent(new Event("hope:sales-changed"));
+        notice(result.data?.transno?`Sale ${result.data.transno} saved.`:"Sale saved.");
+      }catch(error){say(error.message);}
+      finally{if(button.isConnected)button.disabled=false;}
+    };
   }
   function permissionsMarkup(catalogue,rights){
     const groups={};for(const [key,label]of Object.entries(catalogue))(groups[key.split('.')[0]]??=[]).push([key,label]);
@@ -1066,7 +1252,9 @@
     refresh();return {read,write,lock:value=>{locked=value;refresh();}};
   }
   // Built-in roles belong to their account type; custom roles apply to User accounts.
-  const roleFitsAccount=(profile,account)=>(profile.built_in||'user')===account.role;
+  const roleFitsAccount=(profile,account)=>account.account_type!=='customer'
+    && (profile.built_in||'user')===account.role
+    && (profile.built_in!=='user'||profile.id===account.permission_role_id);
   const roleOrder=(a,b)=>(a.built_in?{admin:0,user:1}[a.built_in]:2)-(b.built_in?{admin:0,user:1}[b.built_in]:2)||a.name.localeCompare(b.name);
   async function openRoleProfile(row=null){
     if(!admin())return;
@@ -1110,7 +1298,7 @@
     try{
       const [catalogueResponse,rightsResponse,rolesResponse]=await Promise.all([request('/api/admin/rights-catalogue'),request('/api/admin/users/'+row.id+'/rights'),['admin','user'].includes(row.role)?request('/api/admin/roles?status=all&limit=200'):Promise.resolve({data:[]})]);
       const fixed=row.role==='superadmin',profiles=rolesResponse.data.filter(p=>roleFitsAccount(p,row)).sort(roleOrder);
-      const selector=['admin','user'].includes(row.role)?`<label class="field"><span>Permission role</span><select id="live-permission-role"><option value="">Custom permissions</option>${profiles.filter(p=>p.status==='active'||p.id===row.permission_role_id).map(p=>`<option value="${p.id}" ${p.id===row.permission_role_id?'selected':''} ${p.status==='inactive'?'disabled':''}>${h(p.name)}${p.status==='inactive'?' (inactive)':''}</option>`).join('')}</select></label><p class="live-role-note">Choose a named role to follow its permissions, or Custom permissions to edit this user only.</p>`:fixed?'<p class="live-role-note">Superadmin has fixed full access. Its permissions cannot be customized.</p>':'';
+      const selector=['admin','user'].includes(row.role)?`<label class="field"><span>Access profile</span><select id="live-permission-role"><option value="">Custom permissions</option>${profiles.filter(p=>p.status==='active'||p.id===row.permission_role_id).map(p=>`<option value="${p.id}" ${p.id===row.permission_role_id?'selected':''} ${p.status==='inactive'?'disabled':''}>${h(p.built_in==='user'?'Existing staff permissions':p.name)}${p.status==='inactive'?' (inactive)':''}</option>`).join('')}</select></label><p class="live-role-note">Choose a named role to follow its permissions, or Custom permissions to edit this user only.</p>`:fixed?'<p class="live-role-note">Superadmin has fixed full access. Its permissions cannot be customized.</p>':'';
       const rights=fixed?Object.fromEntries(Object.keys(catalogueResponse.data).map(k=>[k,true])):rightsResponse.data;
       const d=showDialog('Assign rights - '+row.name,selector+permissionsMarkup(catalogueResponse.data,rights),fixed?'':'<button type="submit" class="module-primary" id="rights-save">Save rights</button>');
       const editor=bindPermissions(d),select=d.querySelector('#live-permission-role');
@@ -1192,49 +1380,124 @@
   };
   function renderReports() {
     lastReportUrl = null;
-    document.querySelector("#live-toolbar").hidden = false;
+    const content = document.querySelector("#live-content");
+    const tools = document.querySelector(".live-tools-host");
+    if (content.contains(tools)) content.before(tools);
+    document.querySelector("#live-tabs").hidden = true;
+    document.querySelector("#live-toolbar").hidden = true;
     document.querySelector("#live-filter").closest("label").hidden = true;
+    document.querySelector("#live-status").hidden = true;
     document.querySelector("#live-add").hidden = true;
-    document.querySelector("#live-content").innerHTML =
-      `<article class="panel live-welcome"><form id="live-reports"><div class="dialog-fields"><label class="field"><span>Report</span><select name="report">${Object.entries(
-        reports,
-      )
-        .filter(([key]) => can("reports." + reportRights[key]))
-        .map(([k, v]) => `<option value="${k}">${v}</option>`)
-        .join(
-          "",
-        )}</select></label><label class="field"><span>From (optional)</span><input name="from" type="date"></label><label class="field"><span>To (optional)</span><input name="to" type="date"></label><label class="field"><span>Top results</span><input name="top" type="number" value="10" min="1" max="100"></label><label class="field" id="report-employee-label" hidden><span>Employee</span><select name="employee" data-lookup="employees" data-purpose="reports"><option value="">Select employee</option></select></label></div><button class="module-primary">Run report</button><button class="dialog-secondary" type="button" id="report-print">Print / Save as PDF</button><p role="status"></p></form></article><article class="panel records-panel" id="report-result"></article>`;
-    const form = document.querySelector("#live-reports");
-    form.elements.report.onchange = async () => {
-      const needs = form.elements.report.value === "employee-job-history";
-      form.querySelector("#report-employee-label").hidden = !needs;
-      form.elements.employee.required = needs;
-      if (needs)
-        try {
-          await refreshChoices(form);
-        } catch (e) {
-          form.querySelector('[role="status"]').textContent = e.message;
-        }
+
+    const options = Object.entries(reports)
+      .filter(([key]) => can("reports." + reportRights[key]))
+      .map(([key, name]) => `<option value="${key}">${name}</option>`).join("");
+    content.innerHTML = `
+      <section class="panel report-builder" aria-labelledby="report-builder-title">
+        <h2 id="report-builder-title">Report setup</h2>
+        <form id="live-reports">
+          <div class="report-fields">
+            <label class="field report-type"><span>Report</span><select name="report">${options}</select></label>
+            <label class="field" data-report-date><span>From <small>optional</small></span><input name="from" type="date"></label>
+            <label class="field" data-report-date><span>To <small>optional</small></span><input name="to" type="date"></label>
+            <label class="field" id="report-top-label"><span>Top results</span><input name="top" type="number" value="10" min="1" max="100"></label>
+            <label class="field" id="report-employee-label" hidden><span>Employee</span><select name="employee" data-lookup="employees" data-purpose="reports"><option value="">Select employee</option></select></label>
+          </div>
+          <div class="report-actions"><button class="module-primary" type="submit">Run report</button><p role="status"></p></div>
+        </form>
+      </section>
+      <section class="panel report-results" aria-labelledby="report-result-title">
+        <header class="report-result-header">
+          <div><h2 id="report-result-title">Results</h2><p id="report-result-meta"></p></div>
+          <button class="dialog-secondary" type="button" id="report-print" hidden>Print / Save as PDF</button>
+        </header>
+        <div id="report-result"><div class="report-empty">
+          <span class="report-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h10l4 4v14H5zM14 3v5h5M9 17v-3m3 3v-5m3 5v-2"/></svg></span>
+          <p>Run a report to see its results here.</p>
+        </div></div>
+      </section>`;
+
+    const resultArea = content.querySelector("#report-result");
+    resultArea.before(tools);
+    const form = content.querySelector("#live-reports");
+    const status = form.querySelector('[role="status"]');
+    const run = form.querySelector('button[type="submit"]');
+    const printButton = content.querySelector("#report-print");
+    const syncFields = async () => {
+      const key = form.elements.report.value;
+      const needsEmployee = key === "employee-job-history";
+      const isRanked = key.startsWith("top-");
+      for (const field of form.querySelectorAll("[data-report-date]")) {
+        field.hidden = !(needsEmployee || isRanked);
+        field.querySelector("input").disabled = field.hidden;
+      }
+      form.querySelector("#report-employee-label").hidden = !needsEmployee;
+      form.elements.employee.disabled = !needsEmployee;
+      form.elements.employee.required = needsEmployee;
+      form.querySelector("#report-top-label").hidden = !isRanked;
+      form.elements.top.disabled = !isRanked;
+      if (needsEmployee) await refreshChoices(form);
     };
-    document.querySelector("#report-print").onclick = () => print();
-    form.onsubmit = async (e) => {
-      e.preventDefault();
+    const updateFields = () => syncFields().catch((error) => { status.textContent = error.message; });
+    form.elements.report.onchange = updateFields;
+    updateFields();
+    printButton.onclick = () => print();
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      if (run.disabled) return;
       const params = new URLSearchParams(new FormData(form));
       const report = params.get("report");
       params.delete("report");
+      const reportUrl = "/api/reports/" + report + "?" + params;
+      lastReportUrl = null;
+      run.disabled = true;
+      printButton.disabled = true;
+      status.textContent = "Running report?";
       try {
-        lastReportUrl = "/api/reports/" + report + "?" + params;
-        const result = await request(lastReportUrl);
-        syncAccess(result.access);
-        showAuxRows(result.data,"#report-result");
-        form.querySelector('[role="status"]').textContent =
-          result.data.length + " rows returned.";
-      } catch (err) {
-        if(err.status===401||err.status===403){document.querySelector('#report-result').replaceChildren();lastReportUrl=null;try{syncAccess((await request('/api/auth/me')).data);}catch{}}
-        form.querySelector('[role="status"]').textContent = err.message;
+        const result = await request(reportUrl);
+        if (!form.isConnected) return;
+        if (syncAccess(result.access)) {
+          if (allowedViews().includes("reports")) renderReports();
+          else showNoPermission();
+          return;
+        }
+        lastReportUrl = reportUrl;
+        content.querySelector("#report-result-title").textContent = reports[report];
+        paintReportResults(result.data);
+        status.textContent = "";
+      } catch (error) {
+        if (error.status === 401 || error.status === 403) {
+          resultArea.replaceChildren();
+          printButton.hidden = true;
+          document.querySelector("#live-toolbar").hidden = true;
+          try {
+            syncAccess((await request("/api/auth/me")).data);
+            if (!allowedViews().includes("reports")) showNoPermission();
+            else renderReports();
+          } catch {}
+        }
+        const currentStatus = content.querySelector('#live-reports [role="status"]');
+        if (currentStatus) currentStatus.textContent = error.message;
+      } finally {
+        run.disabled = false;
+        printButton.disabled = false;
       }
     };
   }
+  function paintReportResults(data) {
+    const meta = document.querySelector("#report-result-meta");
+    meta.textContent = `${data.length} ${data.length === 1 ? "record" : "records"}`;
+    document.querySelector("#report-print").hidden = !data.length;
+    if (data.length) {
+      showAuxRows(data, "#report-result");
+    } else {
+      auxiliaryRows = [];
+      auxiliaryTarget = null;
+      document.querySelector("#live-toolbar").hidden = true;
+      document.querySelector("#report-result").innerHTML = '<p class="report-empty">No records match this report.</p>';
+    }
+  }
+
   async function start() {
     try {
       const params=new URLSearchParams(location.search);params.set("screen",module);params.set("status","active");params.set("limit","50");
@@ -1249,12 +1512,11 @@
         location.replace(user.workspace==="staff"?"/UI-UX/staff/modules/dashboard/index.html":"/UI-UX/user/dashboard/index.html");
         return;
       }
-      const denied=!boot.view&&!['user-management','administrator'].includes(module);
       if(boot.records)initialRecords={view:boot.view,result:boot.records};
       if(lifecycle.signal.aborted)return;
       await shell();
       if(lifecycle.signal.aborted)return;
-      if(denied){showNoPermission();return;}
+      if(!allowedViews().includes(view)){showNoPermission();return;}
       await load(true);
       const route=new URLSearchParams(location.search);
       if(route.has("record") && cfg()) {

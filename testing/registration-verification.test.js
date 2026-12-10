@@ -41,9 +41,9 @@ test('Registration email proof gates approval and consumes codes once',async t=>
  const customerVerified=await post('verify-registration-code',{code:customerCode});
  assert.equal(customerVerified.status,201);
  assert.equal(customerVerified.body.data.account_type,'customer');
- assert.equal(customerVerified.body.data.role,'user');
+ assert.equal(customerVerified.body.data.role,'customer');
  const customerAccount=(await db.pg.query("SELECT account_type,customer_custno,role,rights,permission_role_id FROM users WHERE email='customer-owner@example.test'")).rows[0];
- assert.deepEqual(customerAccount,{account_type:'customer',customer_custno:null,role:'user',rights:{},permission_role_id:null});
+ assert.deepEqual(customerAccount,{account_type:'customer',customer_custno:null,role:'customer',rights:{},permission_role_id:null});
  await assert.rejects(db.pg.query("UPDATE users SET rights='{\"hr.view\":true}' WHERE email='customer-owner@example.test'"),/users_customer_permissions_check/);
  await assert.rejects(db.pg.query("UPDATE users SET role='admin' WHERE email='customer-owner@example.test'"),/users_customer_permissions_check|users_customer_account_role_check/);
  const pendingLogin=await post('login',{email:'customer-owner@example.test',password:details.password});
