@@ -257,7 +257,8 @@
       const { data } = await getData("/api/customer/wallet") ?? {};
       if (data) {
         serverToday = data.today || null;
-        document.querySelector("#customer-outstanding-balance").textContent = amount(data.outstanding_balance);
+        document.querySelector("#customer-outstanding-balance").textContent =
+          data.outstanding_balance == null ? "—" : amount(data.outstanding_balance);
         document.querySelector("#bills-paid").textContent = amount(data.totals?.paid ?? 0);
         document.querySelector("#bills-paid-note").textContent = data.totals?.purchases
           ? `${Math.round(100 * data.totals.paid / data.totals.purchases)}% of ${amount(data.totals.purchases)} in purchases` : "No purchases yet";
@@ -380,9 +381,11 @@
     if (!data) return;
     serverToday = data.today || null;
     const totals = data.totals || { purchases: 0, paid: 0, open_purchases: 0, purchases_count: 0 };
-    document.querySelector("#wallet-balance").textContent = amount(data.outstanding_balance);
+    document.querySelector("#wallet-balance").textContent =
+      data.outstanding_balance == null ? "—" : amount(data.outstanding_balance);
     document.querySelector("#wallet-balance-note").textContent = totals.open_purchases
-      ? `Across ${totals.open_purchases} open purchase${totals.open_purchases === 1 ? "" : "s"}` : "Every purchase is paid in full";
+      ? `Across ${totals.open_purchases} open purchase${totals.open_purchases === 1 ? "" : "s"}`
+      : totals.purchases_count ? "Every purchase is paid in full" : "No purchases yet";
     const share = totals.purchases > 0 ? Math.min(100, Math.round(100 * totals.paid / totals.purchases)) : 0;
     document.querySelector("#wallet-paid-bar").style.width = `${share}%`;
     document.querySelector("#wallet-paid-label").textContent = totals.purchases > 0 ? `${share}% of all purchases paid` : "No purchases yet";

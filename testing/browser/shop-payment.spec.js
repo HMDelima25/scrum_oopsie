@@ -16,11 +16,21 @@ test("Shop orders take cash on delivery or an installment, and the wallet shows 
   await page.locator("#registration-digit-1").fill(code); await page.locator("#registration-verify").click();
   await expect(page.locator("#create-message")).toContainText("customer record");
   await request.post("/_test/approve-registration", { data: { email: "shop@example.test" } });
-  await request.post("/_test/link-registration", { data: { email: "shop@example.test" } });
   await page.locator("#create-close").click();
   await page.locator("#email").fill("shop@example.test"); await page.locator("#password").fill("Strong-password-123");
   await page.locator("#login-form button[type=submit]").click();
   await page.waitForURL(/customer/);
+  await expect(page.locator("#home-balance")).toHaveText("—");
+  await expect(page.locator("#home-month-chart")).toContainText("Your purchases will chart here");
+  await page.goto("/customer/wallet.html");
+  await expect(page.locator("#wallet-plans")).toContainText("No active installment plans");
+  await expect(page.locator("#wallet-purchases")).toContainText("No purchases yet");
+  await page.goto("/customer/shop.html");
+  await page.locator(".shop-card", { hasText: "QA Price History Item" }).click();
+  await expect(page.locator("#product-title")).toHaveText("QA Price History Item");
+  await expect(page.locator("#shop-buy")).toBeDisabled();
+  await expect(page.locator("#shop-checkout-status")).toBeVisible();
+  expect((await request.post("/_test/link-registration", { data: { email: "shop@example.test" } })).ok()).toBeTruthy();
 
   const order = async (quantity, choose) => {
     await page.goto("/customer/shop.html");

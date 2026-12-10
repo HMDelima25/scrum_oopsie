@@ -53,17 +53,12 @@ function requireInternalAccount(req, res, next) {
     );
   next();
 }
-const requireCustomerAccount = wrap(async (req, res, next) => {
-  if (
-    req.user?.account_type !== "customer" ||
-    req.user.status !== "approved" ||
-    req.user.is_deleted ||
-    !req.user.customer_custno
-  )
-    throw new HttpError(
-      403,
-      "Customer information is available after your account is linked to an active customer record.",
-    );
+function requireCustomerAccount(req, res, next) {
+  if (req.user?.account_type !== "customer")
+    return next(new HttpError(403, "Customer account required."));
+  next();
+}
+const loadCustomerRecord = wrap(async (req, res, next) => {
   const requestedCustno =
     req.params.custno ?? req.query.custno ?? req.body?.custno;
   if (
@@ -71,6 +66,7 @@ const requireCustomerAccount = wrap(async (req, res, next) => {
     requestedCustno !== req.user.customer_custno
   )
     throw new HttpError(403, "You can only access your linked customer record.");
+  if (!req.user.customer_custno) return next();
   const customer = check(
     await req.app.locals.db
       .from("customer")
@@ -79,14 +75,14 @@ const requireCustomerAccount = wrap(async (req, res, next) => {
       .eq("is_deleted", false)
       .maybeSingle(),
   );
-  if (!customer)
-    throw new HttpError(
-      403,
-      "Customer information is available after your account is linked to an active customer record.",
-    );
   req.customerRecord = customer;
   next();
 });
+function requireLinkedCustomerRecord(req, res, next) {
+  if (!req.customerRecord)
+    return next(new HttpError(403, "Customer information is available after your account is linked to an active customer record."));
+  next();
+}
 function requireCustomerPortal(req, res, next) {
   if (req.user.account_type !== "customer")
     return res.redirect("/UI-UX/modules/dashboard/index.html");
@@ -105,6 +101,8 @@ module.exports = {
   requireCustomerRecord,
   requireInternalAccount,
   requireCustomerAccount,
+  loadCustomerRecord,
+  requireLinkedCustomerRecord,
   requireCustomerPortal,
   checkPermission,
 };

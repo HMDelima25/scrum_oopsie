@@ -61,18 +61,18 @@
   function renderSnapshot(data, profile) {
     const { purchases, paid, open_purchases: open, purchases_count: count } = data.totals;
     const balance = Number(data.outstanding_balance ?? purchases - paid);
-    const percent = purchases > 0 ? Math.min(100, Math.round((paid / purchases) * 100)) : 100;
+    const percent = purchases > 0 ? Math.min(100, Math.round((paid / purchases) * 100)) : 0;
 
     find("home-ring-value").style.strokeDasharray = `${percent} 100`;
-    find("home-ring-percent").textContent = `${percent}%`;
+    find("home-ring-percent").textContent = count ? `${percent}%` : "—";
     find("home-ring-caption").textContent = purchases > 0
       ? `${amount(paid)} of ${amount(purchases)} paid to date`
       : "No purchases yet";
 
-    find("home-balance").textContent = amount(balance);
+    find("home-balance").textContent = count ? amount(balance) : "—";
     find("home-balance-note").textContent = balance > 0
       ? `Across ${open} open purchase${open === 1 ? "" : "s"}`
-      : "Every purchase is paid in full";
+      : count ? "Every purchase is paid in full" : "No purchases yet";
     find("home-hero-sub").textContent = balance > 0
       ? `You have ${amount(balance)} left to pay across ${open} purchase${open === 1 ? "" : "s"}.`
       : count ? "Everything is paid. Thank you for shopping with HOPE, Inc." : "Your account is ready. Start with a look around the shop.";
@@ -87,7 +87,7 @@
       countdown.classList.toggle("is-overdue", days < 0);
       countdown.hidden = false;
     } else {
-      find("home-due-amount").textContent = amount(0);
+      find("home-due-amount").textContent = "—";
       find("home-due-date").textContent = "Nothing scheduled";
       countdown.hidden = true;
     }
