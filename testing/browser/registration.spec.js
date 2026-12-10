@@ -62,7 +62,7 @@ for (const mobile of [false,true]) test(`Email registration verification ${mobil
  expect((await page.request.get('/api/auth/me')).status()).toBe(401);
 });
 
-test('Approved customer waits for linking before reaching customer portal pages',async({page,request})=>{
+test('Approved customer opens the portal before linking their record',async({page,request})=>{
  await request.post('/_test/reset');
  await page.goto('/UI-UX/index.html');await page.locator('#create-account').click();
  await page.locator('#account-type').selectOption('customer');
@@ -78,16 +78,13 @@ test('Approved customer waits for linking before reaching customer portal pages'
  await page.locator('#email').fill('linking@example.test');
  await page.locator('#password').fill('Strong-password-123');
  await page.locator('#login-form button[type=submit]').click();
- await expect(page).toHaveURL(/\/UI-UX\/index\.html$/);
- await expect(page.locator('#login-success-title')).toHaveText('Customer record linking in progress');
- await expect(page.locator('#login-success-description')).toContainText('Portal access will be available');
- const portalResponse=await page.request.get('/customer/index.html',{maxRedirects:0});
- expect(portalResponse.status()).toBe(302);
- expect(portalResponse.headers().location).toBe('/UI-UX/index.html');
+ await expect(page).toHaveURL(/\/customer\/index\.html$/);
+ await expect(page.locator('#portal-status')).toContainText('Your account is approved');
+ await page.locator('#profile-button').click();
+ await expect(page.locator('#account-link-status')).toHaveText('Awaiting an active customer record');
  const response=await page.evaluate(async()=>{const r=await fetch('/api/customers');return {status:r.status,body:await r.json()};});
  expect(response.status).toBe(403);
  expect(response.body.message).toContain('awaiting customer-record linking');
- await page.locator('#login-success-close').click();
  expect((await request.post('/_test/link-registration',{data:{email:'linking@example.test'}})).status()).toBe(200);
  await page.goto('/customer/index.html');
  await expect(page.locator('.portal-nav a[aria-current="page"]')).toHaveText('Home');
