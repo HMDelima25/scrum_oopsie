@@ -58,7 +58,7 @@ BEGIN
  IF NOT FOUND THEN RAISE EXCEPTION 'Active account required' USING ERRCODE='42501'; END IF;
  IF p_table NOT IN ('customer','product','pricehist','employee','department','job','jobhistory','sales','salesdetail','payment','users') THEN
  RAISE EXCEPTION 'Unsupported table'; END IF;
- PERFORM set_config('app.username',who.email,true);
+ PERFORM set_config('app.username',coalesce(who.username,who.email,who.id::text),true);
  IF p_table='users' THEN
    IF who.role NOT IN ('admin','superadmin') THEN RAISE EXCEPTION 'Admin required' USING ERRCODE='42501'; END IF;
    PERFORM pg_advisory_xact_lock(704211);
