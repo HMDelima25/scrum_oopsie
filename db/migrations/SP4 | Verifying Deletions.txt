@@ -1,0 +1,1 @@
+Ensuring deletions for sales with details or payments.
