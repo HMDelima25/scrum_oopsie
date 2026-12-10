@@ -311,7 +311,8 @@ test("S1-STAFF-01 assigned-role Staff reaches a separate permission-filtered wor
   expect((await page.request.get("/api/products")).status()).toBe(403);
   expect((await page.request.get("/api/customers")).status()).toBe(200);
 });
-test("S1-STAFF-TABS-01 broad Staff sees permission-bound dashboard and module tabs", async ({ page }) => {
+test("S1-STAFF-TABS-01 broad Staff sees permission-bound dashboard and module tabs", async ({ page, request }) => {
+  expect((await request.post("/_test/seed-product-sales")).ok()).toBeTruthy();
   await login(page, "qa-root");
   await expect(page).toHaveURL(/\/modules\/dashboard\/index\.html/);
   const roles=await (await page.request.get("/api/admin/roles?status=all&limit=200")).json();
@@ -342,7 +343,18 @@ test("S1-STAFF-TABS-01 broad Staff sees permission-bound dashboard and module ta
   for(const tab of ["Sales","Sale details","Payments"])await expect(page.getByRole("tab",{name:tab,exact:true})).toBeVisible();
   await page.goto("/UI-UX/staff/modules/reports/index.html");
   await expect(page.locator('#live-reports [name="report"] option')).toHaveCount(7);
-
+  await expect(page.getByRole("heading", { name: "Report setup" })).toBeVisible();
+  await expect(page.getByLabel("Search records")).toBeHidden();
+  await page.locator('#live-reports [name="report"]').selectOption("product-master-list");
+  await expect(page.locator('#live-reports [name="from"]')).toBeHidden();
+  await expect(page.getByLabel("Top results")).toBeHidden();
+  await page.getByRole("button", { name: "Run report" }).click();
+  await expect(page.getByRole("heading", { name: "Product Master List" })).toBeVisible();
+  await expect(page.locator("#report-result table")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Print / Save as PDF" })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.locator(".report-builder").evaluate((card) => card.scrollWidth <= card.clientWidth)).toBeTruthy();
+  expect(await page.locator(".report-results").evaluate((card) => card.scrollWidth <= card.clientWidth)).toBeTruthy();
 });
 test("S1-STAFF-02 Staff profile button opens My Profile with account, access and security tabs", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
