@@ -611,10 +611,14 @@
       } else if (view === "reports") {
         if (force) renderReports();
         else if (lastReportUrl) {
-          const result = await request(lastReportUrl);
-          if(syncAccess(result.access)){lastReportUrl=null;renderReports();}
-          if(!lastReportUrl)return;
-          showAuxRows(result.data,"#report-result");
+          const url = lastReportUrl;
+          const result = await request(url);
+          if (syncAccess(result.access)) {
+            if (allowedViews().includes("reports")) renderReports();
+            else showNoPermission();
+            return;
+          }
+          if (lastReportUrl === url) paintReportResults(result.data);
         }
       } else if (view === "settings" || ["audit-log","activities","registration-decisions"].includes(view)) {
         await loadAdministration();
@@ -674,6 +678,16 @@
       }
     } catch (error) {
       if(lifecycle.signal.aborted||error.name==="AbortError")return;
+      if (view === "reports") {
+        if (error.status === 403) {
+          try { syncAccess((await request("/api/auth/me")).data); } catch {}
+          showNoPermission();
+        } else {
+          const status = document.querySelector('#live-reports [role="status"]');
+          if (status) status.textContent = error.message;
+        }
+        return;
+      }
       if(error.status===401||error.status===403){rowCache.clear();rows=[];document.querySelector("#live-content").replaceChildren();if(error.status===403)try{const latest=(await request('/api/auth/me')).data;syncAccess(latest);document.querySelector('#live-add').hidden=!permitted(0);}catch{}}
       if (error.status === 403) { showNoPermission(); return; }
       notice(error.message, true);
@@ -1354,49 +1368,124 @@
   };
   function renderReports() {
     lastReportUrl = null;
-    document.querySelector("#live-toolbar").hidden = false;
+    const content = document.querySelector("#live-content");
+    const tools = document.querySelector(".live-tools-host");
+    if (content.contains(tools)) content.before(tools);
+    document.querySelector("#live-tabs").hidden = true;
+    document.querySelector("#live-toolbar").hidden = true;
     document.querySelector("#live-filter").closest("label").hidden = true;
+    document.querySelector("#live-status").hidden = true;
     document.querySelector("#live-add").hidden = true;
-    document.querySelector("#live-content").innerHTML =
-      `<article class="panel live-welcome"><form id="live-reports"><div class="dialog-fields"><label class="field"><span>Report</span><select name="report">${Object.entries(
-        reports,
-      )
-        .filter(([key]) => can("reports." + reportRights[key]))
-        .map(([k, v]) => `<option value="${k}">${v}</option>`)
-        .join(
-          "",
-        )}</select></label><label class="field"><span>From (optional)</span><input name="from" type="date"></label><label class="field"><span>To (optional)</span><input name="to" type="date"></label><label class="field"><span>Top results</span><input name="top" type="number" value="10" min="1" max="100"></label><label class="field" id="report-employee-label" hidden><span>Employee</span><select name="employee" data-lookup="employees" data-purpose="reports"><option value="">Select employee</option></select></label></div><button class="module-primary">Run report</button><button class="dialog-secondary" type="button" id="report-print">Print / Save as PDF</button><p role="status"></p></form></article><article class="panel records-panel" id="report-result"></article>`;
-    const form = document.querySelector("#live-reports");
-    form.elements.report.onchange = async () => {
-      const needs = form.elements.report.value === "employee-job-history";
-      form.querySelector("#report-employee-label").hidden = !needs;
-      form.elements.employee.required = needs;
-      if (needs)
-        try {
-          await refreshChoices(form);
-        } catch (e) {
-          form.querySelector('[role="status"]').textContent = e.message;
-        }
+
+    const options = Object.entries(reports)
+      .filter(([key]) => can("reports." + reportRights[key]))
+      .map(([key, name]) => `<option value="${key}">${name}</option>`).join("");
+    content.innerHTML = `
+      <section class="panel report-builder" aria-labelledby="report-builder-title">
+        <h2 id="report-builder-title">Report setup</h2>
+        <form id="live-reports">
+          <div class="report-fields">
+            <label class="field report-type"><span>Report</span><select name="report">${options}</select></label>
+            <label class="field" data-report-date><span>From <small>optional</small></span><input name="from" type="date"></label>
+            <label class="field" data-report-date><span>To <small>optional</small></span><input name="to" type="date"></label>
+            <label class="field" id="report-top-label"><span>Top results</span><input name="top" type="number" value="10" min="1" max="100"></label>
+            <label class="field" id="report-employee-label" hidden><span>Employee</span><select name="employee" data-lookup="employees" data-purpose="reports"><option value="">Select employee</option></select></label>
+          </div>
+          <div class="report-actions"><button class="module-primary" type="submit">Run report</button><p role="status"></p></div>
+        </form>
+      </section>
+      <section class="panel report-results" aria-labelledby="report-result-title">
+        <header class="report-result-header">
+          <div><h2 id="report-result-title">Results</h2><p id="report-result-meta"></p></div>
+          <button class="dialog-secondary" type="button" id="report-print" hidden>Print / Save as PDF</button>
+        </header>
+        <div id="report-result"><div class="report-empty">
+          <span class="report-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h10l4 4v14H5zM14 3v5h5M9 17v-3m3 3v-5m3 5v-2"/></svg></span>
+          <p>Run a report to see its results here.</p>
+        </div></div>
+      </section>`;
+
+    const resultArea = content.querySelector("#report-result");
+    resultArea.before(tools);
+    const form = content.querySelector("#live-reports");
+    const status = form.querySelector('[role="status"]');
+    const run = form.querySelector('button[type="submit"]');
+    const printButton = content.querySelector("#report-print");
+    const syncFields = async () => {
+      const key = form.elements.report.value;
+      const needsEmployee = key === "employee-job-history";
+      const isRanked = key.startsWith("top-");
+      for (const field of form.querySelectorAll("[data-report-date]")) {
+        field.hidden = !(needsEmployee || isRanked);
+        field.querySelector("input").disabled = field.hidden;
+      }
+      form.querySelector("#report-employee-label").hidden = !needsEmployee;
+      form.elements.employee.disabled = !needsEmployee;
+      form.elements.employee.required = needsEmployee;
+      form.querySelector("#report-top-label").hidden = !isRanked;
+      form.elements.top.disabled = !isRanked;
+      if (needsEmployee) await refreshChoices(form);
     };
-    document.querySelector("#report-print").onclick = () => print();
-    form.onsubmit = async (e) => {
-      e.preventDefault();
+    const updateFields = () => syncFields().catch((error) => { status.textContent = error.message; });
+    form.elements.report.onchange = updateFields;
+    updateFields();
+    printButton.onclick = () => print();
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      if (run.disabled) return;
       const params = new URLSearchParams(new FormData(form));
       const report = params.get("report");
       params.delete("report");
+      const reportUrl = "/api/reports/" + report + "?" + params;
+      lastReportUrl = null;
+      run.disabled = true;
+      printButton.disabled = true;
+      status.textContent = "Running report?";
       try {
-        lastReportUrl = "/api/reports/" + report + "?" + params;
-        const result = await request(lastReportUrl);
-        syncAccess(result.access);
-        showAuxRows(result.data,"#report-result");
-        form.querySelector('[role="status"]').textContent =
-          result.data.length + " rows returned.";
-      } catch (err) {
-        if(err.status===401||err.status===403){document.querySelector('#report-result').replaceChildren();lastReportUrl=null;try{syncAccess((await request('/api/auth/me')).data);}catch{}}
-        form.querySelector('[role="status"]').textContent = err.message;
+        const result = await request(reportUrl);
+        if (!form.isConnected) return;
+        if (syncAccess(result.access)) {
+          if (allowedViews().includes("reports")) renderReports();
+          else showNoPermission();
+          return;
+        }
+        lastReportUrl = reportUrl;
+        content.querySelector("#report-result-title").textContent = reports[report];
+        paintReportResults(result.data);
+        status.textContent = "";
+      } catch (error) {
+        if (error.status === 401 || error.status === 403) {
+          resultArea.replaceChildren();
+          printButton.hidden = true;
+          document.querySelector("#live-toolbar").hidden = true;
+          try {
+            syncAccess((await request("/api/auth/me")).data);
+            if (!allowedViews().includes("reports")) showNoPermission();
+            else renderReports();
+          } catch {}
+        }
+        const currentStatus = content.querySelector('#live-reports [role="status"]');
+        if (currentStatus) currentStatus.textContent = error.message;
+      } finally {
+        run.disabled = false;
+        printButton.disabled = false;
       }
     };
   }
+  function paintReportResults(data) {
+    const meta = document.querySelector("#report-result-meta");
+    meta.textContent = `${data.length} ${data.length === 1 ? "record" : "records"}`;
+    document.querySelector("#report-print").hidden = !data.length;
+    if (data.length) {
+      showAuxRows(data, "#report-result");
+    } else {
+      auxiliaryRows = [];
+      auxiliaryTarget = null;
+      document.querySelector("#live-toolbar").hidden = true;
+      document.querySelector("#report-result").innerHTML = '<p class="report-empty">No records match this report.</p>';
+    }
+  }
+
   async function start() {
     try {
       const params=new URLSearchParams(location.search);params.set("screen",module);params.set("status","active");params.set("limit","50");
