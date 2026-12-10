@@ -129,6 +129,7 @@ test("S1-UM-01 Admin sees Users only and cannot retrieve or promote privileged a
   await expect(
     page.getByRole("row", { name: "Open QA Managed User", exact: true }),
   ).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Permission role", exact: true })).toHaveCount(0);
   await expect(
     page.getByRole("row", { name: "Open QA Superadmin", exact: true }),
   ).toHaveCount(0);
