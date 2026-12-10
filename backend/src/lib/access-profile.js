@@ -22,7 +22,10 @@ async function accessProfile(req, user) {
     permission_role: permissionRole
       ? {
           id: permissionRole.id,
-          name: permissionRole.name,
+          name: permissionRole.name === "User" && user.account_type !== "customer" &&
+            Object.values(user.rights || {}).some((allowed) => allowed === true)
+            ? "Staff"
+            : permissionRole.name,
           description: permissionRole.description,
           status: permissionRole.status,
         }

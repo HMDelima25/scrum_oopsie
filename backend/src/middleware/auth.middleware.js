@@ -62,7 +62,7 @@ const requireCustomerAccount = wrap(async (req, res, next) => {
   )
     throw new HttpError(
       403,
-      "Customer portal access requires an approved account linked to an active customer record.",
+      "Customer information is available after your account is linked to an active customer record.",
     );
   const requestedCustno =
     req.params.custno ?? req.query.custno ?? req.body?.custno;
@@ -82,26 +82,16 @@ const requireCustomerAccount = wrap(async (req, res, next) => {
   if (!customer)
     throw new HttpError(
       403,
-      "Customer portal access requires an approved account linked to an active customer record.",
+      "Customer information is available after your account is linked to an active customer record.",
     );
   req.customerRecord = customer;
   next();
 });
-const requireCustomerPortal = wrap(async (req, res, next) => {
-  if (req.user?.account_type !== "customer")
+function requireCustomerPortal(req, res, next) {
+  if (req.user.account_type !== "customer")
     return res.redirect("/UI-UX/modules/dashboard/index.html");
-  if (!req.user.customer_custno) return res.redirect("/UI-UX/index.html");
-  const customer = check(
-    await req.app.locals.db
-      .from("customer")
-      .select("custno")
-      .eq("custno", req.user.customer_custno)
-      .eq("is_deleted", false)
-      .maybeSingle(),
-  );
-  if (!customer) return res.redirect("/UI-UX/index.html");
   next();
-});
+}
 function checkPermission(module, action = "view") {
   return (req, res, next) =>
     allowed(req.user, `${module}.${action}`)

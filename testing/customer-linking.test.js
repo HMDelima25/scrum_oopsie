@@ -118,12 +118,13 @@ test("Customer linking is protected, validated, unique, and audited", async (t) 
   assert.equal(employee.response.status, 200);
   assert.equal((await link(employee.cookie, id("customer-two@example.test"), "C1001")).status, 403);
   const unlinkedCustomer = await login("customer-two@example.test");
-  const deniedPortal = await fetch(`${base}/customer/index.html`, {
+  const openPortal = await fetch(`${base}/customer/index.html`, {
     headers: { cookie: unlinkedCustomer.cookie },
     redirect: "manual",
   });
-  assert.equal(deniedPortal.status, 403);
-  assert.match(await deniedPortal.text(), /links your active customer record/);
+  assert.equal(openPortal.status, 200);
+  const privateProfile = await fetch(`${base}/api/customer/profile`, { headers: { cookie: unlinkedCustomer.cookie } });
+  assert.equal(privateProfile.status, 403);
   const anonymousPortal = await fetch(`${base}/customer/index.html`, {
     redirect: "manual",
   });

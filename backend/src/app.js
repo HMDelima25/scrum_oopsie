@@ -93,7 +93,6 @@ module.exports = function createApp({
   const frontendPages = require("./config/frontend-pages.json");
   const {
     requireUser,
-    requireCustomerAccount,
   } = require("./middleware/auth.middleware");
   const { restrictedPage, workspaceFor } = require("./lib/workspace-page-access");
   const pageSession = (req, res, next) => requireUser(req, res, (error) => {
@@ -130,10 +129,7 @@ module.exports = function createApp({
         pageSession,
         (req, res, next) => {
           if (workspaceFor(req.user) !== "customer") return restrictedPage(res, req.user);
-          return requireCustomerAccount(req, res, (error) => {
-            if (error?.status === 403) return restrictedPage(res, req.user, { unlinked: true });
-            next(error);
-          });
+          next();
         },
         (req, res) => res.sendFile(path.join(projectRoot, file)),
       );

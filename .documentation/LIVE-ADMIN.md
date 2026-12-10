@@ -24,6 +24,8 @@ Customers with `sales.view` also see an outstanding balance on the customer list
 
 Only the reference roles and rights are offered in account management. New application users are pending, and passwords are set privately through setup links rather than entered into an Add User prompt. Public registration asks for first name, last name and email; it does not collect the historical prototype's username/birthdate/password fields. Unsupported social sign-in/recovery methods are hidden.
 
+In **User Management → Users**, Admin and Superadmin can see each account's type and linked customer number. For an approved customer account that is not yet linked, open its row and choose **Link customer record**. Enter the existing customer number, verify the displayed customer name, and confirm the link. Pending, inactive, already-linked, or non-customer accounts cannot be linked. The database enforces the same checks and audits successful links.
+
 Lists use server pagination, fifty rows at a time. Search is explicitly labeled **Search this page**, not an all-record search. Ordinary Users see permitted modules/actions and active rows; Admin/Superadmin status filters show Active/Inactive/All. Job-history and sale-detail views require their additional read right. Report and settings forms preserve entered selections/drafts during background refresh; reports rerun their last successfully chosen filters when refreshed.
 
 ## Validation

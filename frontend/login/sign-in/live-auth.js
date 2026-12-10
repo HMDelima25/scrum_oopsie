@@ -104,24 +104,9 @@
     input.addEventListener("input", match);
     confirmation.addEventListener("input", match);
   }
-  const successDialog = $("#login-success-dialog");
   function signedIn(user) {
     if (user.account_type === "customer") {
-      if (user.portal_status === "ready" && user.customer_linked) {
-        location.assign("/customer/index.html");
-        return;
-      }
-      $("#login-success-title").textContent =
-        user.portal_status === "record_inactive"
-          ? "Customer record unavailable"
-          : "Customer record linking in progress";
-      $("#login-success-description").textContent =
-        user.portal_status === "record_inactive"
-          ? "Your customer record is inactive. Please contact a HOPE representative for assistance."
-          : "Your account is approved and awaiting customer-record linking. Portal access will be available after a HOPE representative links your account.";
-      $("#form-message").textContent = "";
-      $("#password").value = "";
-      successDialog.showModal();
+      location.assign("/customer/index.html");
       return;
     }
     const destination =
@@ -132,16 +117,6 @@
           : "/UI-UX/user/dashboard/index.html";
     location.assign(destination);
   }
-  $("#login-success-close").onclick = () => successDialog.close();
-  $("#login-success-logout").onclick = async () => {
-    try {
-      await send("logout", {});
-      successDialog.close();
-    } catch (error) {
-      $("#login-success-message").textContent = error.message;
-    }
-  };
-  closeDialogOnBackdropClick(successDialog);
   const recoveryRequested = new URLSearchParams(location.search).get("recovery") === "1";
   if (!recoveryRequested) fetch("/api/auth/me", { credentials: "same-origin" })
     .then((r) => (r.ok ? r.json() : null))
@@ -149,7 +124,7 @@
       const user = result?.data;
       if (!user) return;
       // Let customers return to sign-in to switch accounts without redirecting.
-      if (user.account_type === "customer" && user.portal_status === "ready" && user.customer_linked) return;
+      if (user.account_type === "customer") return;
       signedIn(user);
     })
     .catch(() => {});

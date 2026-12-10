@@ -268,7 +268,8 @@ document.addEventListener("input", (event) => {
       document.querySelector('#profile-button').setAttribute('aria-label','My Profile');
     }
     document.querySelector(".profile-copy strong").textContent=user.name;
-    document.querySelector(".profile-copy small").textContent=user.role;
+    document.querySelector(".profile-copy small").textContent =
+      user.workspace === "staff" ? user.permission_role?.name || "Staff" : user.role;
     document.querySelector(".avatar").textContent=user.name.split(/\s+/).map(n=>n[0]).slice(0,2).join("");
     const profilePath = document.body.dataset.workspace === "staff"
       ? "/UI-UX/staff/profile/index.html" : "/UI-UX/modules/profile/index.html";

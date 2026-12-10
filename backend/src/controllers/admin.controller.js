@@ -2,7 +2,7 @@ const { check, HttpError, text, email, object } = require("../lib/http");
 const { normalizeRights } = require("../lib/permissions");
 const { issueToken } = require("../lib/tokens");
 const safe =
-  "id,username,email,name,status,role,rights,permission_role_id,account_type,created_at,is_deleted,updated_at";
+  "id,username,email,name,status,role,rights,permission_role_id,account_type,customer_custno,created_at,is_deleted,updated_at";
 async function target(req) {
   const user = check(
     await req.app.locals.db
@@ -164,6 +164,31 @@ async function linkCustomerAccount(req, res) {
   );
   res.json({ status: "success", data });
 }
+async function getCustomerRecordForLink(req, res) {
+  const custno = text(req.params.custno, "Customer number", 5);
+  const customer = check(
+    await req.app.locals.db
+      .from("customer")
+      .select("custno,custname,is_deleted")
+      .eq("custno", custno)
+      .maybeSingle(),
+  );
+  if (!customer || customer.is_deleted)
+    throw new HttpError(404, "Active customer record not found.");
+  const linkedAccount = check(
+    await req.app.locals.db
+      .from("users")
+      .select("id")
+      .eq("customer_custno", custno)
+      .maybeSingle(),
+  );
+  if (linkedAccount)
+    throw new HttpError(409, "This customer record is already linked to an account.");
+  res.json({
+    status: "success",
+    data: { custno: customer.custno, custname: customer.custname },
+  });
+}
 module.exports = {
   archiveUser,
   getUsersList,
@@ -174,4 +199,5 @@ module.exports = {
   updateUserRights,
   inviteUser,
   linkCustomerAccount,
+  getCustomerRecordForLink,
 };

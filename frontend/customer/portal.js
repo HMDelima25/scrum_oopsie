@@ -103,23 +103,23 @@
         location.assign("/UI-UX/modules/dashboard/index.html");
         return;
       }
-      if (!user.customer_linked || user.portal_status !== "ready") {
-        location.assign("/UI-UX/index.html");
-        return;
-      }
+      const linked = user.customer_linked && user.portal_status === "ready";
       const name = user.name?.trim() || "Customer";
       profileButton.querySelector(".profile-copy strong").textContent = name;
       profileButton.querySelector(".avatar").textContent = name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
       if (shell.dataset.portalPage === "home") {
         const firstName = user.name?.trim().split(/\s+/)[0];
         document.querySelector("#portal-name").textContent = firstName ? `, ${firstName}` : "";
-        document.querySelector("#portal-status").textContent = "Your account is linked to an active customer record.";
+        document.querySelector("#portal-status").textContent = linked
+          ? "Your account is linked to an active customer record."
+          : "Your account is approved. Purchases and payments will appear once HOPE links an active customer record.";
       } else if (shell.dataset.portalPage === "account") {
         document.querySelector("#account-name").textContent = user.name || "Not provided";
         document.querySelector("#account-email").textContent = user.email || "Not provided";
         document.querySelector("#account-username").textContent = user.username || "Not provided";
-        document.querySelector("#account-link-status").textContent = "Linked";
-        await loadProfile();
+        document.querySelector("#account-link-status").textContent = linked ? "Linked" : "Awaiting an active customer record";
+        if (linked) await loadProfile();
+        else profileEdit.hidden = true;
       }
     } catch (error) {
       message.textContent = error.message;

@@ -62,7 +62,7 @@ for (const mobile of [false,true]) test(`Email registration verification ${mobil
  expect((await page.request.get('/api/auth/me')).status()).toBe(401);
 });
 
-test('Approved customer waits for linking before reaching customer portal pages',async({page,request})=>{
+test('Approved customer opens the portal before linking their record',async({page,request})=>{
  await request.post('/_test/reset');
  await page.goto('/UI-UX/index.html');await page.locator('#create-account').click();
  await page.locator('#account-type').selectOption('customer');
@@ -78,16 +78,11 @@ test('Approved customer waits for linking before reaching customer portal pages'
  await page.locator('#email').fill('linking@example.test');
  await page.locator('#password').fill('Strong-password-123');
  await page.locator('#login-form button[type=submit]').click();
- await expect(page).toHaveURL(/\/UI-UX\/index\.html$/);
- await expect(page.locator('#login-success-title')).toHaveText('Customer record linking in progress');
- await expect(page.locator('#login-success-description')).toContainText('Portal access will be available');
- const portalResponse=await page.request.get('/customer/index.html',{maxRedirects:0});
- expect(portalResponse.status()).toBe(403);
- expect(await portalResponse.text()).toContain('links your active customer record');
+ await expect(page).toHaveURL(/\/customer\/index\.html$/);
+ await expect(page.locator('#portal-status')).toContainText('Your account is approved');
  const response=await page.evaluate(async()=>{const r=await fetch('/api/customers');return {status:r.status,body:await r.json()};});
  expect(response.status).toBe(403);
  expect(response.body.message).toContain('awaiting customer-record linking');
- await page.locator('#login-success-close').click();
  expect((await request.post('/_test/link-registration',{data:{email:'linking@example.test'}})).status()).toBe(200);
  await Promise.all([
   page.waitForResponse(response => response.url().endsWith('/api/auth/me') && response.ok()),

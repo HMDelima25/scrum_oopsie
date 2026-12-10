@@ -1,0 +1,1 @@
+Added dummy data at the customer, product, price history for general testing.
