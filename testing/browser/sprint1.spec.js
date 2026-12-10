@@ -42,16 +42,24 @@ test("S1-UI-CARET-01 text caret appears only in editable controls", async ({ pag
   await login(page,"qa-root");
   expect(await page.getByRole("heading",{name:"Welcome back, QA Superadmin."}).evaluate(element=>getComputedStyle(element).caretColor)).toBe("rgba(0, 0, 0, 0)");
 });
-test("S1-UI-AUTH-ICONS-01 Google and email icons are centered in their buttons", async ({ page }) => {
+test("S1-UI-AUTH-ICONS-01 Google sign-in is centered and the main field accepts email", async ({ page }) => {
   for(const viewport of [{width:1440,height:1000},{width:390,height:844}]){
     await page.setViewportSize(viewport);
     await page.goto("/UI-UX/index.html");
-    for(const label of ["Continue with Google","Continue with email"]){
-      const alignment=await page.getByRole("button",{name:label,exact:true}).evaluate(button=>{const outer=button.getBoundingClientRect(),inner=button.querySelector('svg').getBoundingClientRect();return {x:(inner.x+inner.width/2)-(outer.x+outer.width/2),y:(inner.y+inner.height/2)-(outer.y+outer.height/2)};});
-      expect(Math.abs(alignment.x)).toBeLessThan(.1);
-      expect(Math.abs(alignment.y)).toBeLessThan(.1);
-    }
+    await expect(page.getByRole("button", { name: "Continue with email" })).toHaveCount(0);
+    const offset = await page.getByRole("button", { name: "Continue with Google" }).evaluate((button) => {
+      const center = (element) => {
+        const rect = element.getBoundingClientRect();
+        return rect.left + rect.width / 2;
+      };
+      return Math.abs(center(button) - center(button.closest("form")));
+    });
+    expect(offset).toBeLessThan(1);
   }
+  await page.getByLabel("Email or username", { exact: true }).fill("qa-root@example.test");
+  await page.locator("#password").fill(password);
+  await page.locator('#login-form button[type="submit"]').click();
+  await expect(page).toHaveURL(/modules\/dashboard/);
 });
 
 test("S1-UI-SLIDESHOW-01 login highlights expose controls and navigate", async ({ page }) => {
@@ -92,7 +100,7 @@ for (const [username, notice] of [
 test("S1-REG-VERIFY-01 account is created only after the emailed six-digit code", async ({ page }) => {
   await page.goto("/UI-UX/index.html");
   await page.getByRole("button", { name: "Create an account", exact: true }).click();
-  await page.getByLabel("Account type", { exact: true }).selectOption("employee");
+  await page.getByRole("combobox", { name: "Account type", exact: true }).selectOption("employee");
   await page.getByLabel("First name", { exact: true }).fill("Verified");
   await page.getByLabel("Last name", { exact: true }).fill("Applicant");
   await page.locator("#create-email").fill("verified-applicant@example.test");
